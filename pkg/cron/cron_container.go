@@ -84,6 +84,9 @@ func (c *CronJobSchedulerContainer) registerAllJobs(ctx core.Context, config *se
 	if config.EnableCreateScheduledTransaction {
 		Container.registerIntervalJob(ctx, CreateScheduledTransactionJob)
 	}
+
+	// instalment plans need their due payments added, so this job is always on (fork addition)
+	Container.registerIntervalJob(ctx, PostDueInstalmentPaymentsJob)
 }
 
 func (c *CronJobSchedulerContainer) registerIntervalJob(ctx core.Context, job *CronJob) {

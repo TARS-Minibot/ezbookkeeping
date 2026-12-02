@@ -13,6 +13,7 @@ import UnlockPage from '@/views/desktop/UnlockPage.vue';
 import HomePage from '@/views/desktop/HomePage.vue';
 
 import TransactionListPage from '@/views/desktop/transactions/ListPage.vue';
+import TransactionInstalmentsPage from '@/views/desktop/transactions/InstalmentsPage.vue';
 
 import StatisticsTransactionPage from '@/views/desktop/statistics/TransactionPage.vue';
 
@@ -126,6 +127,11 @@ const router = createRouter({
                 initKeyword: route.query['keyword'],
                 initMatchMode: route.query['matchMode']
             })
+        },
+        {
+            path: '/transaction/instalments',
+            component: TransactionInstalmentsPage,
+            beforeEnter: checkLogin
         },
         {
             path: '/statistics/transaction',

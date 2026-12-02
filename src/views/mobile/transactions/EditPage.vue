@@ -439,6 +439,83 @@
                 v-textarea-auto-size
                 v-model:value="transaction.comment"
             ></f7-list-input>
+
+            <!-- Instalment plans (fork addition) -->
+            <f7-list-item :title="tt('Pay in Instalments')"
+                          v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode === TransactionEditPageMode.Add && transaction.type === TransactionType.Expense">
+                <template #after>
+                    <f7-toggle :checked="instalmentEnabled" @toggle:change="instalmentEnabled = $event"></f7-toggle>
+                </template>
+            </f7-list-item>
+            <template v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode === TransactionEditPageMode.Add && transaction.type === TransactionType.Expense && instalmentEnabled">
+                <f7-list-item link="#" class="item-truncate-after-text"
+                              :title="tt('Number of Payments')"
+                              :after="instalmentCount.toString()"
+                              @click="showInstalmentCountPopup = true">
+                    <list-item-selection-popup value-type="item"
+                                               key-field="type" value-field="type"
+                                               title-field="displayName"
+                                               :title="tt('Number of Payments')"
+                                               :items="allInstalmentCounts"
+                                               v-model:show="showInstalmentCountPopup"
+                                               v-model="instalmentCount">
+                    </list-item-selection-popup>
+                </f7-list-item>
+                <f7-list-item link="#" class="item-truncate-after-text"
+                              :title="tt('How Often')"
+                              :after="findDisplayNameByType(allInstalmentFrequencyTypes, instalmentFrequencyType) ?? ''"
+                              @click="showInstalmentFrequencyPopup = true">
+                    <list-item-selection-popup value-type="item"
+                                               key-field="type" value-field="type"
+                                               title-field="displayName"
+                                               :title="tt('How Often')"
+                                               :items="allInstalmentFrequencyTypes"
+                                               v-model:show="showInstalmentFrequencyPopup"
+                                               v-model="instalmentFrequencyType">
+                    </list-item-selection-popup>
+                </f7-list-item>
+                <f7-list-item link="#"
+                              :title="tt('When to Add Payments')"
+                              :footer="instalmentPostingModeDescription"
+                              @click="showInstalmentPostingModePopup = true">
+                    <template #after>
+                        <span style="white-space: normal; text-align: end">{{ findDisplayNameByType(allInstalmentPostingModes, instalmentPostingMode) ?? '' }}</span>
+                    </template>
+                    <list-item-selection-popup value-type="item"
+                                               key-field="type" value-field="type"
+                                               title-field="displayName"
+                                               :title="tt('When to Add Payments')"
+                                               :items="allInstalmentPostingModes"
+                                               v-model:show="showInstalmentPostingModePopup"
+                                               :model-value="instalmentPostingMode"
+                                               @update:model-value="chooseInstalmentPostingMode">
+                    </list-item-selection-popup>
+                </f7-list-item>
+                <f7-list-item :footer="tt('The amount above is the total. The transaction time is the first payment.')">
+                    <template #title>
+                        <div style="white-space: normal">{{ getInstalmentPreviewText(transaction.sourceAmount, sourceAccountCurrency) }}</div>
+                    </template>
+                </f7-list-item>
+            </template>
+        </f7-list>
+
+        <f7-list strong inset dividers v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode === TransactionEditPageMode.View && instalmentPlanSummary">
+            <f7-list-item>
+                <template #title>
+                    <div style="white-space: normal">{{ getInstalmentPlanStatusText(sourceAccountCurrency) }}</div>
+                </template>
+            </f7-list-item>
+            <f7-list-button v-if="!instalmentPlanSummary.settled && !instalmentPlanSummary.isSettlementTransaction && instalmentPlanSummary.remainingCount > 0"
+                            @click="openInstalmentSettleSheet">{{ tt('Settle in Full') }}</f7-list-button>
+            <f7-list-button color="red" @click="deleteInstalmentPlan">{{ tt('Delete Whole Plan') }}</f7-list-button>
+            <number-pad-sheet :min-value="1"
+                              :max-value="TRANSACTION_MAX_AMOUNT"
+                              :currency="sourceAccountCurrency"
+                              :hint="tt('Settlement Amount')"
+                              v-model:show="showInstalmentSettleSheet"
+                              :model-value="instalmentSettleAmount"
+                              @update:model-value="settleInstalmentPlan"
+            ></number-pad-sheet>
         </f7-list>
 
         <f7-actions close-by-outside-click close-on-escape :opened="showGeoLocationActionSheet" @actions:closed="showGeoLocationActionSheet = false">
@@ -520,11 +597,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, useTemplateRef } from 'vue';
+import { ref, computed, useTemplateRef, watch } from 'vue';
 import type { PhotoBrowser, Router } from 'framework7/types';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents, isiOS, showLoading, hideLoading, closeAllDialog } from '@/lib/ui/mobile.ts';
+import { useTransactionInstalmentBase } from '@/views/base/transactions/TransactionInstalmentBase.ts';
 import {
     TransactionEditPageMode,
     TransactionEditPageType,
@@ -540,6 +618,7 @@ import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useTransactionTagsStore } from '@/stores/transactionTag.ts';
 import { useTransactionsStore } from '@/stores/transaction.ts';
 import { useTransactionTemplatesStore } from '@/stores/transactionTemplate.ts';
+import { useTransactionInstalmentsStore } from '@/stores/transactionInstalment.ts';
 
 import { CategoryType } from '@/core/category.ts';
 import {
@@ -559,9 +638,10 @@ import { TransactionTemplate } from '@/models/transaction_template.ts';
 import type { TransactionPictureInfoBasicResponse } from '@/models/transaction_picture_info.ts';
 import { Transaction } from '@/models/transaction.ts';
 
-import { isDefined } from '@/lib/common.ts';
+import { isDefined, findDisplayNameByType } from '@/lib/common.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import {
+    getCurrentUnixTime,
     getTimezoneOffset,
     getTimezoneOffsetMinutes,
     parseDateTimeFromUnixTimeWithTimezoneOffset
@@ -655,6 +735,28 @@ const {
     getTransactionPictureUrl
 } = useTransactionEditPageBase(pageTypeAndMode?.type || TransactionEditPageType.Transaction, pageTypeAndMode?.mode, query['type'] ? parseInt(query['type']) : undefined);
 
+const {
+    instalmentEnabled,
+    instalmentCount,
+    instalmentFrequencyType,
+    instalmentPostingMode,
+    allInstalmentFrequencyTypes,
+    allInstalmentPostingModes,
+    instalmentPostingModeDescription,
+    allInstalmentCounts,
+    instalmentCountValid,
+    instalmentPlanSummary,
+    updateDefaultInstalmentPostingMode,
+    chooseInstalmentPostingMode,
+    getInstalmentOptions,
+    getInstalmentSavedMessage,
+    getInstalmentPreviewText,
+    getInstalmentPlanStatusText,
+    getRemainingAmountAfter,
+    formatInstalmentAmount,
+    loadInstalmentPlan
+} = useTransactionInstalmentBase();
+
 const isSupportClipboard = !!navigator.clipboard;
 
 const settingsStore = useSettingsStore();
@@ -664,6 +766,7 @@ const transactionCategoriesStore = useTransactionCategoriesStore();
 const transactionTagsStore = useTransactionTagsStore();
 const transactionsStore = useTransactionsStore();
 const transactionTemplatesStore = useTransactionTemplatesStore();
+const transactionInstalmentsStore = useTransactionInstalmentsStore();
 
 const pictureBrowser = useTemplateRef<PhotoBrowser.PhotoBrowser>('pictureBrowser');
 const pictureInput = useTemplateRef<HTMLInputElement>('pictureInput');
@@ -673,6 +776,11 @@ const removingPictureId = ref<string | null>(null);
 const pastedText = ref<string>('');
 const transactionDateTimeSheetMode = ref<string>('time');
 const showTimeInDefaultTimezone = ref<boolean>(false);
+const showInstalmentCountPopup = ref<boolean>(false);
+const showInstalmentFrequencyPopup = ref<boolean>(false);
+const showInstalmentPostingModePopup = ref<boolean>(false);
+const showInstalmentSettleSheet = ref<boolean>(false);
+const instalmentSettleAmount = ref<number>(0);
 const showQuickSavePopover = ref<boolean>(false);
 const showTimezonePopup = ref<boolean>(false);
 const showGeoLocationActionSheet = ref<boolean>(false);
@@ -960,6 +1068,10 @@ function init(): void {
             }
 
             promises.push(transactionsStore.getTransaction({ transactionId: query['id'], withPictures: mode.value !== TransactionEditPageMode.Add }));
+
+            if (mode.value === TransactionEditPageMode.View) {
+                loadInstalmentPlan(query['id']);
+            }
         }
     } else if (pageTypeAndMode.type === TransactionEditPageType.Template) {
         const template = TransactionTemplate.createNewTransactionTemplate(transaction.value);
@@ -1104,6 +1216,13 @@ function save(afterAction: AfterSaveAction): void {
     }
 
     if (pageTypeAndMode?.type === TransactionEditPageType.Transaction && (mode.value === TransactionEditPageMode.Add || mode.value === TransactionEditPageMode.Edit)) {
+        const instalment = mode.value === TransactionEditPageMode.Add ? getInstalmentOptions(transaction.value.type) : undefined;
+
+        if (instalment && !instalmentCountValid.value) {
+            showAlert('error.number of instalments is invalid');
+            return;
+        }
+
         const doSubmit = function () {
             submitting.value = true;
             showLoading(() => submitting.value);
@@ -1112,7 +1231,8 @@ function save(afterAction: AfterSaveAction): void {
                 transaction: transaction.value as Transaction,
                 defaultCurrency: defaultCurrency.value,
                 isEdit: mode.value === TransactionEditPageMode.Edit,
-                clientSessionId: clientSessionId.value
+                clientSessionId: clientSessionId.value,
+                instalment: instalment
             }).then(() => {
                 submitting.value = false;
                 submitted.value = true;
@@ -1123,12 +1243,12 @@ function save(afterAction: AfterSaveAction): void {
                 }
 
                 if (mode.value === TransactionEditPageMode.Add && (afterAction === AfterSaveAction.StayWithNewTransaction || afterAction === AfterSaveAction.StayWithCurrentTransaction)) {
-                    showToast('You have added a new transaction');
+                    showToast(instalment ? getInstalmentSavedMessage(instalment) : 'You have added a new transaction');
                     updateTransactionModelByAfterSaveAction(afterAction, getQueryTransactionOptions());
                     clientSessionId.value = generateRandomUUID();
                 } else {
                     if (mode.value === TransactionEditPageMode.Add) {
-                        showToast('You have added a new transaction');
+                        showToast(instalment ? getInstalmentSavedMessage(instalment) : 'You have added a new transaction');
                     } else if (mode.value === TransactionEditPageMode.Edit) {
                         showToast('You have saved this transaction');
                     }
@@ -1422,6 +1542,90 @@ function viewOrRemovePicture(pictureInfo: TransactionPictureInfoBasicResponse): 
 
             removingPictureId.value = '';
             submitting.value = false;
+        });
+    });
+}
+
+// Instalment plans (fork addition): the default "when to add payments" follows the chosen account
+watch(() => [instalmentEnabled.value, transaction.value.sourceAccountId], () => {
+    if (instalmentEnabled.value) {
+        updateDefaultInstalmentPostingMode(transaction.value.sourceAccountId);
+    }
+});
+
+// Instalment plans (fork addition)
+function openInstalmentSettleSheet(): void {
+    const remaining = getRemainingAmountAfter(getCurrentUnixTime());
+
+    if (remaining.count < 1) {
+        showAlert('error.there are no instalments left to settle after this date');
+        return;
+    }
+
+    instalmentSettleAmount.value = remaining.amount;
+    showInstalmentSettleSheet.value = true;
+}
+
+function settleInstalmentPlan(amount: number): void {
+    const summary = instalmentPlanSummary.value;
+    const settleTime = getCurrentUnixTime();
+    const remaining = getRemainingAmountAfter(settleTime);
+
+    if (!summary || submitting.value || amount <= 0) {
+        return;
+    }
+
+    const confirmText = `${tt('Settle in Full')}: ${formatInstalmentAmount(amount, sourceAccountCurrency.value)}. ${tt('format.misc.instalmentSettleTip', { count: remaining.count })}`;
+
+    showConfirm(confirmText, () => {
+        submitting.value = true;
+        showLoading(() => submitting.value);
+
+        transactionInstalmentsStore.settleInstalmentPlan({
+            planId: summary.planId,
+            time: settleTime,
+            utcOffset: getTimezoneOffsetMinutes(settleTime),
+            amount: amount,
+            clientSessionId: generateRandomUUID()
+        }).then(() => {
+            submitting.value = false;
+            hideLoading();
+            showToast('You have settled this instalment plan');
+            props.f7router.back();
+        }).catch(error => {
+            submitting.value = false;
+            hideLoading();
+
+            if (!error.processed) {
+                showToast(error.message || error);
+            }
+        });
+    });
+}
+
+function deleteInstalmentPlan(): void {
+    const summary = instalmentPlanSummary.value;
+
+    if (!summary || submitting.value) {
+        return;
+    }
+
+    showConfirm('Are you sure you want to delete all payments of this instalment plan?', () => {
+        submitting.value = true;
+        showLoading(() => submitting.value);
+
+        transactionInstalmentsStore.deleteInstalmentPlan({ planId: summary.planId }).then(() => {
+            submitting.value = false;
+            hideLoading();
+            showToast('You have deleted this instalment plan');
+            props.f7router.back();
+        }).catch(error => {
+            submitting.value = false;
+            hideLoading();
+
+            if (!error.processed) {
+                showToast(error.message || error);
+            }
         });
     });
 }

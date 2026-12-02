@@ -189,5 +189,22 @@ func updateAllDatabaseTablesStructure(c *core.CliContext) error {
 
 	log.BootInfof(c, "[database.updateAllDatabaseTablesStructure] insights explorer table maintained successfully")
 
+	// Instalment plans (fork addition)
+	err = datastore.Container.UserDataStore.SyncStructs(new(models.TransactionInstalmentPlan))
+
+	if err != nil {
+		return err
+	}
+
+	log.BootInfof(c, "[database.updateAllDatabaseTablesStructure] transaction instalment plan table maintained successfully")
+
+	err = datastore.Container.UserDataStore.SyncStructs(new(models.TransactionInstalmentIndex))
+
+	if err != nil {
+		return err
+	}
+
+	log.BootInfof(c, "[database.updateAllDatabaseTablesStructure] transaction instalment index table maintained successfully")
+
 	return nil
 }

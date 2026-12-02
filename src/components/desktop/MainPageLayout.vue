@@ -55,6 +55,17 @@
                                     </v-btn>
                                 </router-link>
 
+                                <router-link to="/transaction/instalments"
+                                             :aria-current="isTopNavigationActive('/transaction/instalments') ? 'page' : undefined">
+                                    <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
+                                           :aria-label="tt('Upcoming Instalments')" :icon="true"
+                                           :active="isTopNavigationActive('/transaction/instalments')"
+                                           :color="isTopNavigationActive('/transaction/instalments') ? 'primary' : 'default'">
+                                        <v-icon :icon="isTopNavigationActive('/transaction/instalments') ? mdiCalendarClock : mdiCalendarClockOutline" size="24" />
+                                        <v-tooltip activator="parent">{{ tt('Upcoming Instalments') }}</v-tooltip>
+                                    </v-btn>
+                                </router-link>
+
                                 <router-link to="/statistics/transaction"
                                              :aria-current="isTopNavigationActive('/statistics/transaction') ? 'page' : undefined">
                                     <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
@@ -208,6 +219,8 @@ import {
     mdiCreditCardOutline,
     mdiChartPie,
     mdiChartPieOutline,
+    mdiCalendarClock,
+    mdiCalendarClockOutline,
     mdiCompass,
     mdiCompassOutline,
     mdiPlus,

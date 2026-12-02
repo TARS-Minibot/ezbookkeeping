@@ -87,6 +87,11 @@ func startWebServer(c *core.CliContext) error {
 		return err
 	}
 
+	// catch up on instalment payments that became due while the server was off (fork addition)
+	go func() {
+		_ = cron.Container.SyncRunJobNow(cron.PostDueInstalmentPaymentsJob.Name)
+	}()
+
 	serverInfo := fmt.Sprintf("current server id is %d, current instance id is %d", requestid.Container.GetCurrentServerUniqId(), requestid.Container.GetCurrentInstanceUniqId())
 	uuidServerInfo := ""
 	if config.UuidGeneratorType == settings.InternalUuidGeneratorType {
@@ -415,6 +420,13 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.POST("/transactions/move/all.json", bindApi(api.Transactions.TransactionMoveAllBetweenAccountsHandler, config))
 			apiV1Route.POST("/transactions/delete.json", bindApi(api.Transactions.TransactionDeleteHandler, config))
 			apiV1Route.POST("/transactions/batch_delete.json", bindApi(api.Transactions.TransactionBatchDeleteHandler, config))
+
+			// Instalment plans (fork addition)
+			apiV1Route.POST("/transactions/instalments/add.json", bindApi(api.Transactions.TransactionInstalmentCreateHandler, config))
+			apiV1Route.GET("/transactions/instalments/list.json", bindApi(api.Transactions.TransactionInstalmentListHandler, config))
+			apiV1Route.GET("/transactions/instalments/get.json", bindApi(api.Transactions.TransactionInstalmentGetHandler, config))
+			apiV1Route.POST("/transactions/instalments/settle.json", bindApi(api.Transactions.TransactionInstalmentSettleHandler, config))
+			apiV1Route.POST("/transactions/instalments/delete.json", bindApi(api.Transactions.TransactionInstalmentDeleteHandler, config))
 
 			if config.EnableDataImport {
 				apiV1Route.POST("/transactions/parse_custom_file.json", bindApi(api.Transactions.TransactionParseImportCustomFileDataHandler, config))

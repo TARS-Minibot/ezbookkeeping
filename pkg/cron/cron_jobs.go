@@ -30,3 +30,15 @@ var CreateScheduledTransactionJob = &CronJob{
 		return services.Transactions.CreateScheduledTransactions(c, time.Now().Unix(), c.GetInterval())
 	},
 }
+
+// PostDueInstalmentPaymentsJob represents the cron job which periodically adds the instalment payments that are due (fork addition)
+var PostDueInstalmentPaymentsJob = &CronJob{
+	Name:        "PostDueInstalmentPayments",
+	Description: "Periodically add the instalment payments that are due.",
+	Period: CronJobEvery15MinutesPeriod{
+		Second: 30,
+	},
+	Run: func(c *core.CronContext) error {
+		return services.Transactions.PostDueInstalmentPayments(c, time.Now().Unix())
+	},
+}

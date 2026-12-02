@@ -364,6 +364,70 @@
                                         v-model="transaction.comment"
                                     />
                                 </v-col>
+                                <!-- Instalment plans (fork addition) -->
+                                <v-col cols="12" md="12" class="py-0" v-if="type === TransactionEditPageType.Transaction && mode === TransactionEditPageMode.Add && transaction.type === TransactionType.Expense">
+                                    <v-switch color="primary" density="compact" hide-details
+                                              :disabled="loading || submitting || recognizing"
+                                              :label="tt('Pay in Instalments')"
+                                              v-model="instalmentEnabled" />
+                                </v-col>
+                                <template v-if="type === TransactionEditPageType.Transaction && mode === TransactionEditPageMode.Add && transaction.type === TransactionType.Expense && instalmentEnabled">
+                                    <v-col cols="12" md="6">
+                                        <v-text-field
+                                            type="number"
+                                            persistent-placeholder
+                                            :min="TRANSACTION_INSTALMENT_MIN_COUNT"
+                                            :max="TRANSACTION_INSTALMENT_MAX_COUNT"
+                                            :disabled="loading || submitting || recognizing"
+                                            :label="tt('Number of Payments')"
+                                            :error="!instalmentCountValid"
+                                            v-model.number="instalmentCount"
+                                        />
+                                    </v-col>
+                                    <v-col cols="12" md="6">
+                                        <v-select
+                                            item-title="displayName"
+                                            item-value="type"
+                                            persistent-placeholder
+                                            :disabled="loading || submitting || recognizing"
+                                            :label="tt('How Often')"
+                                            :items="allInstalmentFrequencyTypes"
+                                            v-model="instalmentFrequencyType"
+                                        />
+                                    </v-col>
+                                    <v-col cols="12">
+                                        <v-select
+                                            item-title="displayName"
+                                            item-value="type"
+                                            persistent-placeholder
+                                            :disabled="loading || submitting || recognizing"
+                                            :label="tt('When to Add Payments')"
+                                            :items="allInstalmentPostingModes"
+                                            :hint="instalmentPostingModeDescription"
+                                            persistent-hint
+                                            :model-value="instalmentPostingMode"
+                                            @update:model-value="chooseInstalmentPostingMode"
+                                        />
+                                    </v-col>
+                                    <v-col cols="12" class="pt-0">
+                                        <div class="text-body-medium font-weight-medium">{{ getInstalmentPreviewText(transaction.sourceAmount, sourceAccountCurrency) }}</div>
+                                        <div class="text-body-small text-medium-emphasis">{{ tt('The amount above is the total. The transaction time is the first payment.') }}</div>
+                                    </v-col>
+                                </template>
+                                <v-col cols="12" md="12" v-if="type === TransactionEditPageType.Transaction && mode === TransactionEditPageMode.View && instalmentPlanSummary">
+                                    <v-alert variant="tonal" color="primary" density="compact" :icon="mdiCalendarMultiselectOutline">
+                                        <div class="text-body-medium">{{ getInstalmentPlanStatusText(sourceAccountCurrency) }}</div>
+                                        <div class="mt-2 d-flex flex-wrap ga-2" v-if="originalTransactionEditable">
+                                            <v-btn size="small" color="primary" variant="flat"
+                                                   :disabled="loading || submitting"
+                                                   v-if="!instalmentPlanSummary.settled && !instalmentPlanSummary.isSettlementTransaction && instalmentPlanSummary.remainingCount > 0"
+                                                   @click="settleInstalmentPlan">{{ tt('Settle in Full') }}</v-btn>
+                                            <v-btn size="small" color="error" variant="tonal"
+                                                   :disabled="loading || submitting"
+                                                   @click="deleteInstalmentPlan">{{ tt('Delete Whole Plan') }}</v-btn>
+                                        </div>
+                                    </v-alert>
+                                </v-col>
                             </v-row>
                         </v-form>
                     </v-window-item>
@@ -500,16 +564,19 @@
     </v-dialog>
 
     <confirm-dialog ref="confirmDialog"/>
+    <instalment-settle-dialog ref="instalmentSettleDialog"/>
     <input ref="pictureInput" type="file" style="display: none" :accept="SUPPORTED_IMAGE_EXTENSIONS" @change="onUploadPicture($event)" />
 </template>
 
 <script setup lang="ts">
 import MapView from '@/components/common/MapView.vue';
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
+import InstalmentSettleDialog from './InstalmentSettleDialog.vue';
 
 import { ref, computed, useTemplateRef, watch, nextTick } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
+import { useTransactionInstalmentBase } from '@/views/base/transactions/TransactionInstalmentBase.ts';
 import {
     TransactionEditPageMode,
     TransactionEditPageType,
@@ -525,6 +592,7 @@ import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useTransactionTagsStore } from '@/stores/transactionTag.ts';
 import { useTransactionsStore } from '@/stores/transaction.ts';
 import { useTransactionTemplatesStore } from '@/stores/transactionTemplate.ts';
+import { useTransactionInstalmentsStore } from '@/stores/transactionInstalment.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import type { Coordinate } from '@/core/coordinate.ts';
@@ -532,6 +600,7 @@ import { CategoryType } from '@/core/category.ts';
 import { TransactionType, TransactionEditScopeType, TransactionQuickAddButtonActionType } from '@/core/transaction.ts';
 import { TemplateType, ScheduledTemplateFrequencyType } from '@/core/template.ts';
 import { KnownFileType } from '@/core/file.ts';
+import { TRANSACTION_INSTALMENT_MIN_COUNT, TRANSACTION_INSTALMENT_MAX_COUNT } from '@/core/transaction_instalment.ts';
 
 import { KnownErrorCode } from '@/consts/api.ts';
 import { SUPPORTED_IMAGE_EXTENSIONS } from '@/consts/file.ts';
@@ -574,7 +643,8 @@ import {
     mdiMenuDown,
     mdiImagePlusOutline,
     mdiTrashCanOutline,
-    mdiFullscreen
+    mdiFullscreen,
+    mdiCalendarMultiselectOutline
 } from '@mdi/js';
 
 export interface TransactionEditOptions extends SetTransactionOptions {
@@ -594,6 +664,7 @@ interface TransactionEditResponse {
 
 type MapViewType = InstanceType<typeof MapView>;
 type ConfirmDialogType = InstanceType<typeof ConfirmDialog>;
+type InstalmentSettleDialogType = InstanceType<typeof InstalmentSettleDialog>;
 
 const props = defineProps<{
     type: TransactionEditPageType;
@@ -656,6 +727,28 @@ const {
     getTransactionPictureUrl
 } = useTransactionEditPageBase(props.type);
 
+const {
+    instalmentEnabled,
+    instalmentCount,
+    instalmentFrequencyType,
+    instalmentPostingMode,
+    instalmentPlan,
+    allInstalmentFrequencyTypes,
+    allInstalmentPostingModes,
+    instalmentPostingModeDescription,
+    instalmentCountValid,
+    instalmentPlanSummary,
+    resetInstalmentOptions,
+    updateDefaultInstalmentPostingMode,
+    chooseInstalmentPostingMode,
+    getInstalmentOptions,
+    getInstalmentSavedMessage,
+    getInstalmentPreviewText,
+    getInstalmentPlanStatusText,
+    getRemainingAmountAfter,
+    loadInstalmentPlan
+} = useTransactionInstalmentBase();
+
 const settingsStore = useSettingsStore();
 const userStore = useUserStore();
 const accountsStore = useAccountsStore();
@@ -663,10 +756,12 @@ const transactionCategoriesStore = useTransactionCategoriesStore();
 const transactionTagsStore = useTransactionTagsStore();
 const transactionsStore = useTransactionsStore();
 const transactionTemplatesStore = useTransactionTemplatesStore();
+const transactionInstalmentsStore = useTransactionInstalmentsStore();
 const desktopPageStore = useDesktopPageStore();
 
 const map = useTemplateRef<MapViewType>('map');
 const confirmDialog = useTemplateRef<ConfirmDialogType>('confirmDialog');
+const instalmentSettleDialog = useTemplateRef<InstalmentSettleDialogType>('instalmentSettleDialog');
 const pictureInput = useTemplateRef<HTMLInputElement>('pictureInput');
 
 let resolveFunc: ((response?: TransactionEditResponse) => void) | null = null;
@@ -733,6 +828,8 @@ function open(options: TransactionEditOptions): Promise<TransactionEditResponse 
     setGeoLocationByClickMap.value = false;
     originalTransactionEditable.value = false;
     noTransactionDraft.value = options.noTransactionDraft || false;
+    resetInstalmentOptions();
+    instalmentPlan.value = null;
 
     initOptions.value = options;
 
@@ -756,6 +853,7 @@ function open(options: TransactionEditOptions): Promise<TransactionEditResponse 
             editId.value = options.id;
 
             promises.push(transactionsStore.getTransaction({ transactionId: editId.value }));
+            loadInstalmentPlan(options.id);
         } else {
             mode.value = TransactionEditPageMode.Add;
             editId.value = null;
@@ -897,6 +995,13 @@ function save(afterAction: AfterSaveAction): void {
     }
 
     if (props.type === TransactionEditPageType.Transaction && (mode.value === TransactionEditPageMode.Add || mode.value === TransactionEditPageMode.Edit)) {
+        const instalment = mode.value === TransactionEditPageMode.Add ? getInstalmentOptions(transaction.value.type) : undefined;
+
+        if (instalment && !instalmentCountValid.value) {
+            desktopPageStore.addToast(tt('error.number of instalments is invalid'));
+            return;
+        }
+
         const doSubmit = function () {
             submitting.value = true;
 
@@ -904,7 +1009,8 @@ function save(afterAction: AfterSaveAction): void {
                 transaction: transaction.value as Transaction,
                 defaultCurrency: defaultCurrency.value,
                 isEdit: mode.value === TransactionEditPageMode.Edit,
-                clientSessionId: clientSessionId.value
+                clientSessionId: clientSessionId.value,
+                instalment: instalment
             }).then(() => {
                 submitting.value = false;
                 submitted.value = true;
@@ -914,14 +1020,14 @@ function save(afterAction: AfterSaveAction): void {
                 }
 
                 if (mode.value === TransactionEditPageMode.Add && (afterAction === AfterSaveAction.StayWithNewTransaction || afterAction === AfterSaveAction.StayWithCurrentTransaction)) {
-                    desktopPageStore.addToast('You have added a new transaction');
+                    desktopPageStore.addToast(instalment ? getInstalmentSavedMessage(instalment) : 'You have added a new transaction');
                     updateTransactionModelByAfterSaveAction(afterAction, initOptions.value);
                     clientSessionId.value = generateRandomUUID();
                 } else {
                     if (resolveFunc) {
                         if (mode.value === TransactionEditPageMode.Add) {
                             resolveFunc({
-                                message: 'You have added a new transaction'
+                                message: instalment ? getInstalmentSavedMessage(instalment) : 'You have added a new transaction'
                             });
                         } else if (mode.value === TransactionEditPageMode.Edit) {
                             resolveFunc({
@@ -1066,7 +1172,69 @@ function duplicate(withTime?: boolean, withGeoLocation?: boolean): void {
     }
 
     transaction.value.clearPictures();
+    instalmentPlan.value = null;
+    resetInstalmentOptions();
     mode.value = TransactionEditPageMode.Add;
+}
+
+// Instalment plans (fork addition)
+function settleInstalmentPlan(): void {
+    const summary = instalmentPlanSummary.value;
+
+    if (!summary || submitting.value) {
+        return;
+    }
+
+    instalmentSettleDialog.value?.open({
+        currency: sourceAccountCurrency.value,
+        getRemainingAmountAfter: getRemainingAmountAfter
+    }).then(result => {
+        submitting.value = true;
+
+        transactionInstalmentsStore.settleInstalmentPlan({
+            planId: summary.planId,
+            time: result.time,
+            utcOffset: result.utcOffset,
+            amount: result.amount,
+            clientSessionId: generateRandomUUID()
+        }).then(() => {
+            submitting.value = false;
+            showState.value = false;
+            resolveFunc?.({ message: 'You have settled this instalment plan' });
+        }).catch(error => {
+            submitting.value = false;
+
+            if (!error.processed) {
+                desktopPageStore.addErrorToast(error);
+            }
+        });
+    }).catch(() => {
+        // the settle dialog was cancelled
+    });
+}
+
+function deleteInstalmentPlan(): void {
+    const summary = instalmentPlanSummary.value;
+
+    if (!summary || submitting.value) {
+        return;
+    }
+
+    confirmDialog.value?.open('Are you sure you want to delete all payments of this instalment plan?', { color: 'error' }).then(() => {
+        submitting.value = true;
+
+        transactionInstalmentsStore.deleteInstalmentPlan({ planId: summary.planId }).then(() => {
+            submitting.value = false;
+            showState.value = false;
+            resolveFunc?.({ message: 'You have deleted this instalment plan' });
+        }).catch(error => {
+            submitting.value = false;
+
+            if (!error.processed) {
+                desktopPageStore.addErrorToast(error);
+            }
+        });
+    });
 }
 
 function edit(): void {
@@ -1284,6 +1452,13 @@ function onUploadPicture(event: Event): void {
 function onShowDateTimeError(error: string): void {
     desktopPageStore.addErrorToast(error);
 }
+
+// Instalment plans (fork addition): the default "when to add payments" follows the chosen account
+watch(() => [instalmentEnabled.value, transaction.value.sourceAccountId], () => {
+    if (instalmentEnabled.value) {
+        updateDefaultInstalmentPostingMode(transaction.value.sourceAccountId);
+    }
+});
 
 watch(activeTab, (newValue) => {
     if (newValue === 'map') {

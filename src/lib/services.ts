@@ -105,6 +105,12 @@ import {
     TransactionAmountsRequest
 } from '@/models/transaction.ts';
 import type {
+    TransactionInstalmentCreateRequest,
+    TransactionInstalmentSettleRequest,
+    TransactionInstalmentDeleteRequest,
+    TransactionInstalmentPlanInfoResponse
+} from '@/models/transaction_instalment.ts';
+import type {
     TransactionCategoryCreateRequest,
     TransactionCategoryCreateBatchRequest,
     TransactionCategoryModifyRequest,
@@ -707,6 +713,21 @@ export default {
     },
     addTransactionBatch: (req: TransactionCreateBatchRequest): ApiResponsePromise<TransactionInfoResponse[]> => {
         return axios.post<ApiResponse<TransactionInfoResponse[]>>('v1/transactions/add_batch.json', req);
+    },
+    addTransactionWithInstalments: (req: TransactionInstalmentCreateRequest): ApiResponsePromise<TransactionInfoResponse> => {
+        return axios.post<ApiResponse<TransactionInfoResponse>>('v1/transactions/instalments/add.json', req);
+    },
+    getAllTransactionInstalmentPlans: (): ApiResponsePromise<TransactionInstalmentPlanInfoResponse[]> => {
+        return axios.get<ApiResponse<TransactionInstalmentPlanInfoResponse[]>>('v1/transactions/instalments/list.json');
+    },
+    getTransactionInstalmentPlan: ({ transactionId }: { transactionId: string }): ApiResponsePromise<TransactionInstalmentPlanInfoResponse> => {
+        return axios.get<ApiResponse<TransactionInstalmentPlanInfoResponse>>(`v1/transactions/instalments/get.json?transaction_id=${transactionId}`);
+    },
+    settleTransactionInstalmentPlan: (req: TransactionInstalmentSettleRequest): ApiResponsePromise<TransactionInfoResponse> => {
+        return axios.post<ApiResponse<TransactionInfoResponse>>('v1/transactions/instalments/settle.json', req);
+    },
+    deleteTransactionInstalmentPlan: (req: TransactionInstalmentDeleteRequest): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/transactions/instalments/delete.json', req);
     },
     batchUpdateTransactionCategories: (req: TransactionBatchUpdateCategoryRequest): ApiResponsePromise<boolean> => {
         return axios.post<ApiResponse<boolean>>('v1/transactions/batch_update/category.json', req, {

@@ -16,6 +16,7 @@ import { type TextualYearMonth, DateRange } from '@/core/datetime.ts';
 import { KeywordMatchMode } from '@/core/text.ts';
 import { CategoryType } from '@/core/category.ts';
 import { TransactionType, TransactionTagFilterType } from '@/core/transaction.ts';
+import type { TransactionInstalmentOptions } from '@/core/transaction_instalment.ts';
 import type { ImportFileTypeSupportedAdditionalOptions } from '@/core/import_transaction.ts';
 
 import { TRANSACTION_MIN_AMOUNT, TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
@@ -1246,7 +1247,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
         });
     }
 
-    function saveTransaction({ transaction, defaultCurrency, isEdit, clientSessionId }: { transaction: Transaction, defaultCurrency: string, isEdit: boolean, clientSessionId: string }): Promise<Transaction> {
+    function saveTransaction({ transaction, defaultCurrency, isEdit, clientSessionId, instalment }: { transaction: Transaction, defaultCurrency: string, isEdit: boolean, clientSessionId: string, instalment?: TransactionInstalmentOptions }): Promise<Transaction> {
         return new Promise((resolve, reject) => {
             let promise: ApiResponsePromise<TransactionInfoResponse>;
 
@@ -1261,7 +1262,15 @@ export const useTransactionsStore = defineStore('transactions', () => {
                 return;
             }
 
-            if (!isEdit) {
+            if (!isEdit && instalment && transaction.type === TransactionType.Expense) {
+                // split the expense into instalment payments (fork addition)
+                promise = services.addTransactionWithInstalments({
+                    transaction: transaction.toCreateRequest(clientSessionId),
+                    instalmentCount: instalment.count,
+                    frequencyType: instalment.frequencyType,
+                    postingMode: instalment.postingMode
+                });
+            } else if (!isEdit) {
                 promise = services.addTransaction(transaction.toCreateRequest(clientSessionId));
             } else {
                 promise = services.modifyTransaction(transaction.toModifyRequest());
@@ -1920,6 +1929,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
         getCurrentMonthTransactionDailyTotalAmounts,
         setTransactionSuitableDestinationAmount,
         updateTransactionListInvalidState,
+        updateStoreInvalidState,
         updateTransactionReconciliationStatementInvalidState,
         resetTransactions,
         clearTransactions,
