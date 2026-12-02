@@ -40,6 +40,22 @@
                         </div>
 
                         <div class="setting-item">
+                            <span>{{ tt('Pay Cycle Start Day') }}</span>
+                            <v-spacer/>
+                            <v-select
+                                class="ms-4"
+                                density="compact"
+                                item-title="displayName"
+                                item-value="type"
+                                persistent-placeholder
+                                max-width="400px"
+                                :placeholder="tt('Pay Cycle Start Day')"
+                                :items="allPayCycleStartDays"
+                                v-model="payCycleStartDay"
+                            />
+                        </div>
+
+                        <div class="setting-item">
                             <span>{{ tt('Show Account Balance') }}</span>
                             <v-spacer/>
                             <v-switch class="ms-4" v-model="showAccountBalance"/>
@@ -501,11 +517,13 @@ const {
     allAutoSaveTransactionDraftTypes,
     allImageUploadQualityTypes,
     allReconciliationStatementDateRanges,
+    allPayCycleStartDays,
     hasAnyAccount,
     hasAnyVisibleAccount,
     hasAnyTransactionCategory,
     hasAnyTransactionTag,
     timeZone,
+    payCycleStartDay,
     isAutoUpdateExchangeRatesData,
     showAccountBalance,
     showAmountInHomePage,

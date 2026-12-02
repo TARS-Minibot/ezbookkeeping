@@ -2021,7 +2021,7 @@ export const useStatisticsStore = defineStore('statistics', () => {
         });
     }
 
-    function loadTrendAnalysis({ force }: { force: boolean }): Promise<TransactionStatisticTrendsResponseItem[]> {
+    function loadTrendAnalysis({ force, payCycleStartDay }: { force: boolean, payCycleStartDay?: number }): Promise<TransactionStatisticTrendsResponseItem[]> {
         return new Promise((resolve, reject) => {
             services.getTransactionStatisticsTrends({
                 startYearMonth: transactionStatisticsFilter.value.trendChartStartYearMonth,
@@ -2029,7 +2029,8 @@ export const useStatisticsStore = defineStore('statistics', () => {
                 tagFilter: transactionStatisticsFilter.value.tagFilter,
                 keyword: transactionStatisticsFilter.value.keyword,
                 matchMode: transactionStatisticsFilter.value.matchMode,
-                useTransactionTimezone: settingsStore.appSettings.statistics.defaultTimezoneType === TimezoneTypeForStatistics.TransactionTimezone.type
+                useTransactionTimezone: settingsStore.appSettings.statistics.defaultTimezoneType === TimezoneTypeForStatistics.TransactionTimezone.type,
+                payCycleStartDay: payCycleStartDay
             }).then(response => {
                 const data = response.data;
 

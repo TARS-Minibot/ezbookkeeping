@@ -44,6 +44,7 @@ export interface ApplicationSettings extends BaseApplicationSetting {
     showAccountBalance: boolean;
     accountCategoryOrders: string;
     chartColors: string;
+    payCycleStartDay: number;
     swipeBack: boolean;
     animate: boolean;
     // Application Lock
@@ -147,6 +148,7 @@ export const ALL_ALLOWED_CLOUD_SYNC_APP_SETTING_KEY_TYPES: Record<string, UserAp
     'accountCategoryOrders': UserApplicationCloudSettingType.String,
     'autoUpdateExchangeRatesData': UserApplicationCloudSettingType.Boolean,
     'chartColors': UserApplicationCloudSettingType.String,
+    'payCycleStartDay': UserApplicationCloudSettingType.Number,
     // Navigation Bar
     'showAddTransactionButtonInDesktopNavbar': UserApplicationCloudSettingType.Boolean,
     // Overview Page
@@ -220,6 +222,7 @@ export const DEFAULT_APPLICATION_SETTINGS: ApplicationSettings = {
     showAccountBalance: true,
     accountCategoryOrders: '',
     chartColors: '',
+    payCycleStartDay: 1, // 1 means the pay cycle is the calendar month (feature off)
     swipeBack: true,
     animate: true,
     // Application Lock

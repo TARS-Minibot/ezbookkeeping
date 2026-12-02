@@ -3,7 +3,7 @@
         <template #title>
             <div class="d-flex align-end">
                 <div class="d-flex align-baseline">
-                    <span class="text-headline-small font-weight-bold">{{ displayDateRange?.thisMonth?.displayTime }}</span>
+                    <span class="text-headline-small font-weight-bold">{{ currentDisplayMonthName }}</span>
                     <span class="mx-1 text-title-large text-medium-emphasis">·</span>
                     <span class="text-medium-emphasis font-weight-bold text-title-small">{{ tt('Expense') }}</span>
                 </div>
@@ -22,8 +22,8 @@
             <div class="monthly-expense-widget__content">
                 <div class="mt-2 d-flex align-end">
                     <span class="text-headline-small font-weight-medium text-primary text-no-wrap">
-                        <span v-if="!loading || (transactionOverview && transactionOverview.thisMonth && transactionOverview.thisMonth.valid)">{{ transactionOverview && transactionOverview.thisMonth ? getDisplayExpenseAmount(transactionOverview.thisMonth) : '-' }}</span>
-                        <v-skeleton-loader class="d-inline-block skeleton-no-margin mt-3 pb-1" width="120px" type="text" :loading="true" v-else-if="loading && (!transactionOverview || !transactionOverview.thisMonth || !transactionOverview.thisMonth.valid)"></v-skeleton-loader>
+                        <span v-if="!loading || (thisMonthOverviewItem && thisMonthOverviewItem.valid)">{{ thisMonthOverviewItem ? getDisplayExpenseAmount(thisMonthOverviewItem) : '-' }}</span>
+                        <v-skeleton-loader class="d-inline-block skeleton-no-margin mt-3 pb-1" width="120px" type="text" :loading="true" v-else-if="loading && (!thisMonthOverviewItem || !thisMonthOverviewItem.valid)"></v-skeleton-loader>
                     </span>
                     <v-btn class="ms-1" density="compact" color="primary" variant="text"
                            :aria-label="showAmountInHomePage ? tt('Hide Amount') : tt('Show Amount')"
@@ -35,8 +35,8 @@
                 <div class="monthly-expense-widget__income mt-2">
                     <span class="monthly-expense-widget__income-dot"></span>
                     <span class="text-medium-emphasis text-truncate">{{ tt('Monthly income') }}</span>
-                    <span class="font-weight-bold text-body-medium text-truncate" v-if="!loading || (transactionOverview && transactionOverview.thisMonth && transactionOverview.thisMonth.valid)">{{ transactionOverview && transactionOverview.thisMonth ? getDisplayIncomeAmount(transactionOverview.thisMonth) : '-' }}</span>
-                    <v-skeleton-loader class="d-inline-block skeleton-no-margin mt-1 pb-1" width="100px" type="text" :loading="true" v-else-if="loading && (!transactionOverview || !transactionOverview.thisMonth || !transactionOverview.thisMonth.valid)"></v-skeleton-loader>
+                    <span class="font-weight-bold text-body-medium text-truncate" v-if="!loading || (thisMonthOverviewItem && thisMonthOverviewItem.valid)">{{ thisMonthOverviewItem ? getDisplayIncomeAmount(thisMonthOverviewItem) : '-' }}</span>
+                    <v-skeleton-loader class="d-inline-block skeleton-no-margin mt-1 pb-1" width="100px" type="text" :loading="true" v-else-if="loading && (!thisMonthOverviewItem || !thisMonthOverviewItem.valid)"></v-skeleton-loader>
                 </div>
 
                 <v-btn class="monthly-expense-widget__details mt-4" variant="tonal" :to="currentDetailsUrl">{{ tt('View Details') }}</v-btn>
@@ -100,8 +100,8 @@ const { tt } = useI18n();
 
 const {
     showAmountInHomePage,
-    displayDateRange,
-    transactionOverview,
+    currentDisplayMonthName,
+    thisMonthOverviewItem,
     currentDetailsUrl,
     getDisplayIncomeAmount,
     getDisplayExpenseAmount

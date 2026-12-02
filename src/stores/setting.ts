@@ -1,4 +1,4 @@
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { defineStore } from 'pinia';
 
 import {
@@ -17,6 +17,7 @@ import {
 
 import type { ColorValue } from '@/core/color.ts';
 import { AccountCategory } from '@/core/account.ts';
+import { DateRange } from '@/core/datetime.ts';
 
 import { DEFAULT_CHART_COLORS } from '@/consts/color.ts';
 
@@ -37,6 +38,11 @@ import {
     clearSettings
 } from '@/lib/settings.ts';
 
+import {
+    normalizePayCycleStartDay,
+    isPayCycleEnabled,
+    setPayCycleStartDay as setPayCycleStartDayForDateRanges
+} from '@/lib/datetime.ts';
 import logger from '@/lib/logger.ts';
 import services from '@/lib/services.ts';
 
@@ -59,6 +65,9 @@ export const useSettingsStore = defineStore('settings', () => {
     });
 
     const accountCategoryDisplayOrders = computed<Record<number, number>>(() => AccountCategory.allDisplayOrders(appSettings.value.accountCategoryOrders));
+
+    // keep the date range calculations in sync with the pay cycle start day setting (including when it is loaded from cloud settings)
+    watch(() => appSettings.value.payCycleStartDay, (value) => setPayCycleStartDayForDateRanges(normalizePayCycleStartDay(value)), { immediate: true });
 
     function updateApplicationSettingsValueAndAppSettingsFromCloudSetting(key: string, value: string | number | boolean | Record<string, boolean>): void {
         const keyItems = key.split('.');
@@ -185,6 +194,46 @@ export const useSettingsStore = defineStore('settings', () => {
         updateApplicationSettingsValue('chartColors', value);
         appSettings.value.chartColors = value;
         updateUserApplicationCloudSettingValue('chartColors', value);
+    }
+
+    function setPayCycleStartDay(value: number): void {
+        const oldEnabled = isPayCycleEnabled(appSettings.value.payCycleStartDay);
+        const newValue = normalizePayCycleStartDay(value);
+        const newEnabled = isPayCycleEnabled(newValue);
+
+        updateApplicationSettingsValue('payCycleStartDay', newValue);
+        appSettings.value.payCycleStartDay = newValue;
+        updateUserApplicationCloudSettingValue('payCycleStartDay', newValue);
+
+        if (oldEnabled === newEnabled) {
+            return;
+        }
+
+        // when the pay cycle is turned on, "this month" / "last month" defaults become "this pay cycle" / "last pay cycle",
+        // and when it is turned off they change back
+        const replacements: Record<number, number> = newEnabled ? {
+            [DateRange.ThisMonth.type]: DateRange.ThisPayCycle.type,
+            [DateRange.LastMonth.type]: DateRange.LastPayCycle.type
+        } : {
+            [DateRange.ThisPayCycle.type]: DateRange.ThisMonth.type,
+            [DateRange.LastPayCycle.type]: DateRange.LastMonth.type
+        };
+
+        const categoricalChartDateRange = replacements[appSettings.value.statistics.defaultCategoricalChartDataRangeType];
+        const assetTrendsChartDateRange = replacements[appSettings.value.statistics.defaultAssetTrendsChartDataRangeType];
+        const insightsExplorerDateRange = replacements[appSettings.value.insightsExplorerDefaultDateRangeType];
+
+        if (categoricalChartDateRange) {
+            setStatisticsDefaultCategoricalChartDateRange(categoricalChartDateRange);
+        }
+
+        if (assetTrendsChartDateRange) {
+            setStatisticsDefaultAssetTrendsChartDateRange(assetTrendsChartDateRange);
+        }
+
+        if (insightsExplorerDateRange) {
+            setInsightsExplorerDefaultDateRangeType(insightsExplorerDateRange);
+        }
     }
 
     function setEnableSwipeBack(value: boolean): void {
@@ -654,6 +703,7 @@ export const useSettingsStore = defineStore('settings', () => {
         setShowAccountBalance,
         setAccountCategoryOrders,
         setChartColors,
+        setPayCycleStartDay,
         setEnableSwipeBack,
         setEnableAnimate,
         // -- Application Lock

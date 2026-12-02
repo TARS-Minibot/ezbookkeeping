@@ -398,7 +398,7 @@
                                 :stacked="showStackedInTrendsChart"
                                 :show-total-amount-in-tooltip="showTotalAmountInTrendsChart"
                                 :show-year-over-year="true"
-                                :show-period-over-period="trendDateAggregationType === ChartDateAggregationType.Month.type || trendDateAggregationType === ChartDateAggregationType.Quarter.type"
+                                :show-period-over-period="trendDateAggregationType === ChartDateAggregationType.Month.type || trendDateAggregationType === ChartDateAggregationType.PayCycle.type || trendDateAggregationType === ChartDateAggregationType.Quarter.type"
                                 ref="monthlyTrendsChart"
                                 v-else-if="!initing && trendsAnalysisData && trendsAnalysisData.items && trendsAnalysisData.items.length"
                                 @click="onClickTrendChartItem"
@@ -442,7 +442,7 @@
                                 :stacked="showStackedInTrendsChart"
                                 :show-total-amount-in-tooltip="showTotalAmountInTrendsChart"
                                 :show-year-over-year="true"
-                                :show-period-over-period="assetTrendsDateAggregationType === ChartDateAggregationType.Day.type || assetTrendsDateAggregationType === ChartDateAggregationType.Month.type || assetTrendsDateAggregationType === ChartDateAggregationType.Quarter.type"
+                                :show-period-over-period="assetTrendsDateAggregationType === ChartDateAggregationType.Day.type || assetTrendsDateAggregationType === ChartDateAggregationType.Month.type || assetTrendsDateAggregationType === ChartDateAggregationType.PayCycle.type || assetTrendsDateAggregationType === ChartDateAggregationType.Quarter.type"
                                 ref="dailyTrendsChart"
                                 v-else-if="!initing && assetTrendsData && assetTrendsData.items && assetTrendsData.items.length"
                                 @click="onClickTrendChartItem"
@@ -594,6 +594,7 @@ const {
     defaultCurrency,
     firstDayOfWeek,
     fiscalYearStart,
+    trendPayCycleStartDay,
     allDateRanges,
     allSortingTypes,
     allTrendAnalysisDateAggregationTypes,
@@ -639,6 +640,8 @@ const dataExportDialog = useTemplateRef<DataExportDialogType>('dataExportDialog'
 
 const activeTab = ref<string>('statisticsPage');
 const initing = ref<boolean>(true);
+// the pay cycle start day used by the currently loaded trend data (null means nothing has been loaded yet)
+let loadedTrendPayCycleStartDay: number | null = null;
 const filterKeyword = ref<string>('');
 const showCustomDateRangeDialog = ref<boolean>(false);
 const showCustomMonthRangeDialog = ref<boolean>(false);
@@ -795,6 +798,11 @@ function init(initProps: TransactionStatisticsProps): void {
         if (initProps.initTrendDateAggregationType) {
             trendDateAggregationType.value = parseInt(initProps.initTrendDateAggregationType);
         }
+
+        // pay cycle grouping is done by the server, so load the trend data again when it changes
+        if (loadedTrendPayCycleStartDay !== trendPayCycleStartDay.value) {
+            needReload = true;
+        }
     } else if (initProps.initAnalysisType === StatisticsAnalysisType.AssetTrends.toString()) {
         filter.assetTrendsChartType = initProps.initChartType ? parseInt(initProps.initChartType) : undefined;
         filter.assetTrendsChartDateType = initProps.initChartDateType ? parseInt(initProps.initChartDateType) : undefined;
@@ -842,8 +850,10 @@ function init(initProps: TransactionStatisticsProps): void {
                 force: false
             }) as Promise<unknown>;
         } else if (analysisType.value === StatisticsAnalysisType.TrendAnalysis) {
+            loadedTrendPayCycleStartDay = trendPayCycleStartDay.value;
             return statisticsStore.loadTrendAnalysis({
-                force: false
+                force: false,
+                payCycleStartDay: trendPayCycleStartDay.value
             }) as Promise<unknown>;
         } else if (analysisType.value === StatisticsAnalysisType.AssetTrends) {
             return statisticsStore.loadAssetTrends({
@@ -891,8 +901,10 @@ function reload(force: boolean): Promise<unknown> | null {
                 force: force
             });
         } else if (analysisType.value === StatisticsAnalysisType.TrendAnalysis) {
+            loadedTrendPayCycleStartDay = trendPayCycleStartDay.value;
             dispatchPromise = statisticsStore.loadTrendAnalysis({
-                force: force
+                force: force,
+                payCycleStartDay: trendPayCycleStartDay.value
             });
         } else if (analysisType.value === StatisticsAnalysisType.AssetTrends) {
             dispatchPromise = statisticsStore.loadAssetTrends({

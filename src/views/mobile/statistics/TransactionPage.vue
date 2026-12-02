@@ -450,6 +450,7 @@ const {
     defaultCurrency,
     firstDayOfWeek,
     fiscalYearStart,
+    trendPayCycleStartDay,
     allDateRanges,
     allSortingTypes,
     allTrendAnalysisDateAggregationTypes,
@@ -537,7 +538,8 @@ function init(): void {
             }) as Promise<unknown>;
         } else if (analysisType.value === StatisticsAnalysisType.TrendAnalysis) {
             return statisticsStore.loadTrendAnalysis({
-                force: false
+                force: false,
+                payCycleStartDay: trendPayCycleStartDay.value
             }) as Promise<unknown>;
         } else if (analysisType.value === StatisticsAnalysisType.AssetTrends) {
             return statisticsStore.loadAssetTrends({
@@ -585,7 +587,8 @@ function reload(done?: () => void): void {
             });
         } else if (analysisType.value === StatisticsAnalysisType.TrendAnalysis) {
             dispatchPromise = statisticsStore.loadTrendAnalysis({
-                force: force
+                force: force,
+                payCycleStartDay: trendPayCycleStartDay.value
             });
         } else if (analysisType.value === StatisticsAnalysisType.AssetTrends) {
             dispatchPromise = statisticsStore.loadAssetTrends({
@@ -681,7 +684,13 @@ function setSortingType(type: number): void {
 }
 
 function setTrendDateAggregationType(type: number): void {
+    const payCycleGroupingChanged = (trendDateAggregationType.value === ChartDateAggregationType.PayCycle.type) !== (type === ChartDateAggregationType.PayCycle.type);
     trendDateAggregationType.value = type;
+
+    if (payCycleGroupingChanged) {
+        // pay cycle grouping is done by the server, so the trend data needs to be loaded again
+        reload();
+    }
 }
 
 function setAssetTrendsDateAggregationType(type: number): void {

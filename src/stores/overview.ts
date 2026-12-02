@@ -59,7 +59,9 @@ import {
     getThisMonthFirstUnixTime,
     getThisMonthLastUnixTime,
     getThisYearFirstUnixTime,
-    getThisYearLastUnixTime
+    getThisYearLastUnixTime,
+    getThisPayCycleFirstUnixTime,
+    isPayCycleEnabled
 } from '@/lib/datetime.ts';
 
 import { getFinalAccountIdsByFilteredAccountIds } from '@/lib/account.ts';
@@ -249,7 +251,9 @@ export const useOverviewStore = defineStore('overview', () => {
             monthBeforeLast7Months: { startTime: 0, endTime: 0 },
             monthBeforeLast8Months: { startTime: 0, endTime: 0 },
             monthBeforeLast9Months: { startTime: 0, endTime: 0 },
-            monthBeforeLast10Months: { startTime: 0, endTime: 0 }
+            monthBeforeLast10Months: { startTime: 0, endTime: 0 },
+            thisPayCycle: { startTime: 0, endTime: 0 },
+            lastPayCycle: { startTime: 0, endTime: 0 }
         };
 
         initTransactionDateRange(dateRange);
@@ -287,6 +291,13 @@ export const useOverviewStore = defineStore('overview', () => {
             dateRange[`monthBeforeLast${i}Months` as TransactionAmountsRequestType].startTime = getUnixTimeBeforeUnixTime(dateRange[`monthBeforeLast${i - 1}Months` as TransactionAmountsRequestType].startTime, 1, 'months');
             dateRange[`monthBeforeLast${i}Months` as TransactionAmountsRequestType].endTime = getUnixTimeBeforeUnixTime(dateRange[`monthBeforeLast${i - 1}Months` as TransactionAmountsRequestType].startTime, 1, 'seconds');
         }
+
+        // pay cycle ranges (same as this month / last month when the pay cycle is off)
+        dateRange.thisPayCycle.startTime = getThisPayCycleFirstUnixTime();
+        dateRange.thisPayCycle.endTime = getUnixTimeBeforeUnixTime(getUnixTimeAfterUnixTime(dateRange.thisPayCycle.startTime, 1, 'months'), 1, 'seconds');
+
+        dateRange.lastPayCycle.startTime = getUnixTimeBeforeUnixTime(dateRange.thisPayCycle.startTime, 1, 'months');
+        dateRange.lastPayCycle.endTime = getUnixTimeBeforeUnixTime(dateRange.thisPayCycle.startTime, 1, 'seconds');
     }
 
     function updateTransactionDateRange(): void {
@@ -339,7 +350,8 @@ export const useOverviewStore = defineStore('overview', () => {
         let rangeChanged: boolean = false;
 
         if (transactionDataRange.value.today.startTime !== getTodayFirstUnixTime()
-            || transactionDataRange.value.thisWeek.startTime !== getThisWeekFirstUnixTime(userStore.currentUserFirstDayOfWeek)) {
+            || transactionDataRange.value.thisWeek.startTime !== getThisWeekFirstUnixTime(userStore.currentUserFirstDayOfWeek)
+            || transactionDataRange.value.thisPayCycle.startTime !== getThisPayCycleFirstUnixTime()) {
             dateChanged = true;
             updateTransactionDateRange();
         }
@@ -361,6 +373,11 @@ export const useOverviewStore = defineStore('overview', () => {
             thisMonth: transactionDataRange.value.thisMonth,
             thisYear: transactionDataRange.value.thisYear
         };
+
+        if (isPayCycleEnabled()) {
+            requestParams.thisPayCycle = transactionDataRange.value.thisPayCycle;
+            requestParams.lastPayCycle = transactionDataRange.value.lastPayCycle;
+        }
 
         const requestedMonthTypes: TransactionAmountsRequestType[] = LATEST_12MONTHS_TRANSACTION_AMOUNTS_REQUEST_TYPES.slice(-requestedMonths, -1);
 
@@ -465,7 +482,8 @@ export const useOverviewStore = defineStore('overview', () => {
     }
 
     function loadTransactionCategoryStatistics({ force, dateType }: { force: boolean, dateType: number }): Promise<TransactionStatisticResponse> {
-        if (transactionDataRange.value.today.startTime !== getTodayFirstUnixTime()) {
+        if (transactionDataRange.value.today.startTime !== getTodayFirstUnixTime()
+            || transactionDataRange.value.thisPayCycle.startTime !== getThisPayCycleFirstUnixTime()) {
             updateTransactionDateRange();
             transactionCategoryStatisticsData.value = {};
             transactionCategoryStatisticsStateInvalid.value = {};
@@ -478,7 +496,10 @@ export const useOverviewStore = defineStore('overview', () => {
         let requestDateRange: StartEndTime | null = null;
 
         if (dateType === DateRange.ThisMonth.type) {
-            requestDateRange = transactionDataRange.value.thisMonth;
+            // when a pay cycle is set, the overview's "this month" follows the pay cycle
+            requestDateRange = isPayCycleEnabled() ? transactionDataRange.value.thisPayCycle : transactionDataRange.value.thisMonth;
+        } else if (dateType === DateRange.ThisPayCycle.type) {
+            requestDateRange = transactionDataRange.value.thisPayCycle;
         } else if (dateType === DateRange.ThisYear.type) {
             requestDateRange = transactionDataRange.value.thisYear;
         }
@@ -857,6 +878,10 @@ export const useOverviewStore = defineStore('overview', () => {
         }
 
         if (isDefined(dateType)) {
+            if (dateType === DateRange.ThisMonth.type && isPayCycleEnabled()) {
+                dateType = DateRange.ThisPayCycle.type;
+            }
+
             querys.push('dateType=' + dateType);
 
             if (dateType === DateRange.Custom.type) {

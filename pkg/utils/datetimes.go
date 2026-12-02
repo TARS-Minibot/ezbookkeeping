@@ -155,6 +155,32 @@ func FormatUnixTimeToNumericYearMonth(unixTime int64, timezone *time.Location) i
 	return int32(t.Year())*100 + int32(t.Month())
 }
 
+// FormatUnixTimeToNumericPayCycleYearMonth returns numeric year and month of the pay cycle that the specified unix time belongs to.
+// A pay cycle starts on payCycleStartDay and is named after the month it ends in,
+// e.g. when the start day is 26, 26 Nov 2026 - 25 Dec 2026 is 202612.
+// A start day of 1 or less means the pay cycle is the same as the calendar month.
+func FormatUnixTimeToNumericPayCycleYearMonth(unixTime int64, timezone *time.Location, payCycleStartDay int32) int32 {
+	t := parseFromUnixTime(unixTime)
+
+	if timezone != nil {
+		t = t.In(timezone)
+	}
+
+	year := int32(t.Year())
+	month := int32(t.Month())
+
+	if payCycleStartDay > 1 && int32(t.Day()) >= payCycleStartDay {
+		month++
+
+		if month > 12 {
+			month = 1
+			year++
+		}
+	}
+
+	return year*100 + month
+}
+
 // FormatUnixTimeToNumericYearMonthDay returns numeric year, month and day of specified unix time
 func FormatUnixTimeToNumericYearMonthDay(unixTime int64, timezone *time.Location) int32 {
 	t := parseFromUnixTime(unixTime)

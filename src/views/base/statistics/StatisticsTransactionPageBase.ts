@@ -64,6 +64,8 @@ export function useStatisticsTransactionPageBase() {
     const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
     const firstDayOfWeek = computed<WeekDayValue>(() => userStore.currentUserFirstDayOfWeek);
     const fiscalYearStart = computed<number>(() => userStore.currentUserFiscalYearStart);
+    // pay cycle start day sent to the server for trend analysis (0 means group by calendar month)
+    const trendPayCycleStartDay = computed<number>(() => trendDateAggregationType.value === ChartDateAggregationType.PayCycle.type ? settingsStore.appSettings.payCycleStartDay : 0);
 
     const allDateRanges = computed<LocalizedDateRange[]>(() => {
         if (analysisType.value === StatisticsAnalysisType.CategoricalAnalysis) {
@@ -411,6 +413,7 @@ export function useStatisticsTransactionPageBase() {
         defaultCurrency,
         firstDayOfWeek,
         fiscalYearStart,
+        trendPayCycleStartDay,
         allDateRanges,
         allSortingTypes,
         allTrendAnalysisDateAggregationTypes,

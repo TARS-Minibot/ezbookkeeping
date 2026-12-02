@@ -238,6 +238,8 @@ export class ChartDateAggregationType {
     public static readonly Quarter = new ChartDateAggregationType(1, 'Quarterly', 'Aggregate by Quarter', StatisticsAnalysisType.TrendAnalysis, StatisticsAnalysisType.AssetTrends);
     public static readonly Year = new ChartDateAggregationType(2, 'Yearly', 'Aggregate by Year', StatisticsAnalysisType.TrendAnalysis, StatisticsAnalysisType.AssetTrends);
     public static readonly FiscalYear = new ChartDateAggregationType(3, 'FiscalYearly', 'Aggregate by Fiscal Year', StatisticsAnalysisType.TrendAnalysis, StatisticsAnalysisType.AssetTrends);
+    // pay cycle aggregation is only shown when the pay cycle start day is set to a day other than the 1st
+    public static readonly PayCycle = new ChartDateAggregationType(12, 'PayCycle', 'Aggregate by Pay Cycle', StatisticsAnalysisType.TrendAnalysis, StatisticsAnalysisType.AssetTrends);
 
     public static readonly BillingCycle = new ChartDateAggregationType(11, 'BillingCycle', 'Aggregate by Billing Cycle');
 

@@ -343,7 +343,8 @@
         "Quarterly": "Quarterly",
         "Monthly": "Monthly",
         "Daily": "Daily",
-        "BillingCycle": "Billing Cycle"
+        "BillingCycle": "Billing Cycle",
+        "PayCycle": "Pay Cycle"
     },
     "numeral": {
         "Western Arabic Numerals": "Western Arabic Numerals",
@@ -1685,6 +1686,8 @@
     "Last week": "Last week",
     "This month": "This month",
     "Last month": "Last month",
+    "This pay cycle": "This pay cycle",
+    "Last pay cycle": "Last pay cycle",
     "This year": "This year",
     "Last year": "Last year",
     "This fiscal year": "This fiscal year",
@@ -1943,6 +1946,9 @@
     "Month elapsed": "Month elapsed",
     "Estimated month-end expense": "Estimated month-end expense",
     "Last month total": "Last month total",
+    "Pay cycle elapsed": "Pay cycle elapsed",
+    "Estimated pay cycle-end expense": "Estimated pay cycle-end expense",
+    "Last pay cycle total": "Last pay cycle total",
     "Add Transaction Button": "Add Transaction Button",
     "Default Action": "Default Action",
     "View Details": "View Details",
@@ -2534,6 +2540,9 @@
     "Aggregate by Year": "Aggregate by Year",
     "Aggregate by Fiscal Year": "Aggregate by Fiscal Year",
     "Aggregate by Billing Cycle": "Aggregate by Billing Cycle",
+    "Aggregate by Pay Cycle": "Aggregate by Pay Cycle",
+    "Pay Cycle Start Day": "Pay Cycle Start Day",
+    "Same as Calendar Month": "Same as Calendar Month",
     "Year-over-Year": "Year-over-Year",
     "Quarter-over-Quarter": "Quarter-over-Quarter",
     "Month-over-Month": "Month-over-Month",

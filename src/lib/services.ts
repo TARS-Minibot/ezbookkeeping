@@ -634,6 +634,10 @@ export default {
             queryParams.push(`match_mode=${req.matchMode}`);
         }
 
+        if (req.payCycleStartDay && req.payCycleStartDay > 1) {
+            queryParams.push(`pay_cycle_start_day=${req.payCycleStartDay}`);
+        }
+
         return axios.get<ApiResponse<TransactionStatisticTrendsResponseItem[]>>(`v1/transactions/statistics/trends.json?use_transaction_timezone=${req.useTransactionTimezone}` + (queryParams.length ? '&' + queryParams.join('&') : ''));
     },
     getTransactionStatisticsAssetTrends: (req: TransactionStatisticAssetTrendsRequest): ApiResponsePromise<TransactionStatisticAssetTrendsResponseItem[]> => {

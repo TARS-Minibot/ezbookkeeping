@@ -8,14 +8,14 @@
                     <small>Expense</small>
                 </span>
                 <span class="card-header-content" v-else>
-                    <span class="home-summary-month">{{ displayDateRange?.thisMonth?.displayTime }}</span>
+                    <span class="home-summary-month">{{ currentDisplayMonthName }}</span>
                     <span>·</span>
                     <small>{{ tt('Expense') }}</small>
                 </span>
             </p>
             <p class="no-margin">
                 <span class="month-expense" v-if="loading">0.00 USD</span>
-                <span class="month-expense" v-else>{{ transactionOverview?.thisMonth ? getDisplayExpenseAmount(transactionOverview.thisMonth) : '-' }}</span>
+                <span class="month-expense" v-else>{{ thisMonthOverviewItem ? getDisplayExpenseAmount(thisMonthOverviewItem) : '-' }}</span>
                 <f7-link class="display-inline-flex margin-inline-start-half" :style="iconStyle"
                          :aria-label="showAmountInHomePage ? tt('Hide Amount') : tt('Show Amount')"
                          @click="showAmountInHomePage = !showAmountInHomePage">
@@ -26,7 +26,7 @@
                 <small class="home-summary-misc" v-if="loading">Monthly income 0.00 USD</small>
                 <small class="home-summary-misc" v-else>
                     <span>{{ tt('Monthly income') }}</span>
-                    <span>{{ transactionOverview?.thisMonth ? getDisplayIncomeAmount(transactionOverview.thisMonth) : '-' }}</span>
+                    <span>{{ thisMonthOverviewItem ? getDisplayIncomeAmount(thisMonthOverviewItem) : '-' }}</span>
                 </small>
             </p>
         </f7-card-header>
@@ -94,8 +94,8 @@ const iconStyle = computed<Record<string, string>>(() => ({
 const { tt } = useI18n();
 const {
     showAmountInHomePage,
-    displayDateRange,
-    transactionOverview,
+    currentDisplayMonthName,
+    thisMonthOverviewItem,
     getDisplayIncomeAmount,
     getDisplayExpenseAmount
 } = usePeriodStatisticsWidgetBase({});

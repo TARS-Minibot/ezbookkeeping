@@ -320,6 +320,7 @@ type TransactionStatisticTrendsRequest struct {
 	Keyword                string         `form:"keyword"`
 	MatchMode              core.MatchMode `form:"match_mode" binding:"min=0,max=1"`
 	UseTransactionTimezone bool           `form:"use_transaction_timezone"`
+	PayCycleStartDay       int32          `form:"pay_cycle_start_day" binding:"min=0,max=28"` // 0 or 1 means group by calendar month
 }
 
 // TransactionStatisticAssetTrendsRequest represents all parameters of transaction statistic asset trends request

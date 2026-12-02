@@ -44,7 +44,7 @@
                                     </v-btn>
                                 </router-link>
 
-                                <router-link to="/transaction/list?pageType=0&dateType=7"
+                                <router-link :to="transactionListDefaultUrl"
                                              :aria-current="isTopNavigationActive('/transaction/list') ? 'page' : undefined">
                                     <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
                                            :aria-label="tt('Transaction Details')" :icon="true"
@@ -88,7 +88,7 @@
                                     </v-btn>
                                 </router-link>
 
-                                <router-link class="d-inline-flex align-center" to="/transaction/list?pageType=0&dateType=7"
+                                <router-link class="d-inline-flex align-center" :to="transactionListDefaultUrl"
                                              v-if="showAddTransactionButtonInDesktopNavbar">
                                     <v-btn class="add-transaction-button ms-2" color="primary" density="comfortable" variant="flat"
                                            :aria-label="tt('Add Transaction')" :icon="true"
@@ -194,6 +194,7 @@ import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { APPLICATION_LOGO_PATH } from '@/consts/asset.ts';
 import { ThemeType } from '@/core/theme.ts';
+import { DateRange } from '@/core/datetime.ts';
 
 import { getSystemTheme, setExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 
@@ -267,6 +268,8 @@ const currentTheme = computed<string>({
     }
 });
 
+// opens the transaction list on this pay cycle when one is set, otherwise on this month
+const transactionListDefaultUrl = computed<string>(() => `/transaction/list?pageType=0&dateType=${settingsStore.appSettings.payCycleStartDay > 1 ? DateRange.ThisPayCycle.type : DateRange.ThisMonth.type}`);
 const showAddTransactionButtonInDesktopNavbar = computed<boolean>(() => settingsStore.appSettings.showAddTransactionButtonInDesktopNavbar);
 const isEnableApplicationLock = computed<boolean>(() => settingsStore.appSettings.applicationLock);
 

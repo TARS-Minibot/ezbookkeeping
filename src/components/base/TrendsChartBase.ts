@@ -20,7 +20,9 @@ import type { YearMonthItems, YearMonthDayItems } from '@/models/transaction.ts'
 import {
     getYearMonthDayDateTime,
     getGregorianCalendarYearAndMonthFromUnixTime,
-    getAllDaysStartAndEndUnixTimes
+    getAllDaysStartAndEndUnixTimes,
+    getPayCycleYearMonthFromUnixTime,
+    getPayCycleStartDay
 } from '@/lib/datetime.ts';
 import {
     getAllDateRangesFromItems,
@@ -100,6 +102,10 @@ function buildDailyAllDateRanges(props: CommonTrendsChartProps<'daily'>): YearUn
 
     if (props.dateAggregationType === ChartDateAggregationType.Day.type) {
         return getAllDaysStartAndEndUnixTimes(startTime, endTime);
+    } else if (props.dateAggregationType === ChartDateAggregationType.PayCycle.type) {
+        const startYearMonth = getPayCycleYearMonthFromUnixTime(startTime, getPayCycleStartDay());
+        const endYearMonth = getPayCycleYearMonthFromUnixTime(endTime, getPayCycleStartDay());
+        return getAllDateRangesByYearMonthRange(startYearMonth, endYearMonth, props.fiscalYearStart, props.dateAggregationType);
     } else {
         const startYearMonth = getGregorianCalendarYearAndMonthFromUnixTime(startTime);
         const endYearMonth = getGregorianCalendarYearAndMonthFromUnixTime(endTime);

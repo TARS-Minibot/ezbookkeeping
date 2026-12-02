@@ -151,7 +151,9 @@ import {
     getYearMonthFirstUnixTime,
     getYearMonthLastUnixTime,
     getDateTypeByDateRange,
-    getFiscalYearFromUnixTime
+    getFiscalYearFromUnixTime,
+    getPayCycleYearMonth,
+    getPayCycleStartDay
 } from '@/lib/datetime.ts';
 import {
     getDisplayColor
@@ -270,6 +272,9 @@ const allDisplayDataItems = computed<TrendsBarChartData>(() => {
                     dateRangeKey = `${dataItem.year}-${Math.floor((dataItem.month - 1) / 3) + 1}`;
                 } else if (props.dateAggregationType === ChartDateAggregationType.Month.type) {
                     dateRangeKey = `${dataItem.year}-${dataItem.month}`;
+                } else if (props.dateAggregationType === ChartDateAggregationType.PayCycle.type) {
+                    const payCycleYearMonth = getPayCycleYearMonth(dataItem.year, dataItem.month, dataItem.day, getPayCycleStartDay());
+                    dateRangeKey = `${payCycleYearMonth.year}-${payCycleYearMonth.month1base}`;
                 } else { // if (props.dateAggregationType === ChartDateAggregationType.Day.type) {
                     dateRangeKey = `${dataItem.year}-${dataItem.month}-${dataItem.day}`;
                 }
@@ -324,7 +329,7 @@ const allDisplayDataItems = computed<TrendsBarChartData>(() => {
             dateRangeKey = dateRange.year.toString();
         } else if (props.dateAggregationType === ChartDateAggregationType.Quarter.type && 'quarter' in dateRange) {
             dateRangeKey = `${dateRange.year}-${dateRange.quarter}`;
-        } else if (props.dateAggregationType === ChartDateAggregationType.Month.type && 'month0base' in dateRange) {
+        } else if ((props.dateAggregationType === ChartDateAggregationType.Month.type || props.dateAggregationType === ChartDateAggregationType.PayCycle.type) && 'month0base' in dateRange) {
             dateRangeKey = `${dateRange.year}-${dateRange.month0base + 1}`;
         } else if (props.dateAggregationType === ChartDateAggregationType.Day.type && 'day' in dateRange && props.chartMode === 'daily') {
             dateRangeKey = `${dateRange.year}-${dateRange.month}-${dateRange.day}`;
@@ -341,6 +346,9 @@ const allDisplayDataItems = computed<TrendsBarChartData>(() => {
             displayDateRange = formatYearQuarterToGregorianLikeYearQuarter(dateRange.year, dateRange.quarter);
         } else if (props.dateAggregationType === ChartDateAggregationType.Month.type) {
             displayDateRange = formatDateTimeToGregorianLikeShortYearMonth(minDateTime);
+        } else if (props.dateAggregationType === ChartDateAggregationType.PayCycle.type) {
+            // a pay cycle is named after the month it ends in
+            displayDateRange = formatDateTimeToGregorianLikeShortYearMonth(parseDateTimeFromUnixTime(dateRange.maxUnixTime));
         } else if (props.dateAggregationType === ChartDateAggregationType.Day.type && props.chartMode === 'daily') {
             displayDateRange = formatDateTimeToShortDate(minDateTime);
         }
@@ -433,7 +441,7 @@ function clickItem(item: TrendsBarChartDataItem): void {
                 maxUnixTime = props.endTime;
             }
         }
-    } else if (props.chartMode === 'monthly') {
+    } else if (props.chartMode === 'monthly' && props.dateAggregationType !== ChartDateAggregationType.PayCycle.type) { // pay cycle date ranges are already within the selected pay cycles
         if (props.startYearMonth) {
             const startMinUnixTime = getYearMonthFirstUnixTime(props.startYearMonth);
 

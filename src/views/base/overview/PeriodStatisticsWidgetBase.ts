@@ -17,9 +17,10 @@ import {
 
 import { isInteger } from '@/lib/common.ts';
 import { BIG_DECIMAL_ZERO } from '@/lib/numeral.ts';
-import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
+import { parseDateTimeFromUnixTime, isPayCycleEnabled } from '@/lib/datetime.ts';
 
 import type {
+    TransactionAmountsRequestType,
     TransactionOverviewData,
     TransactionOverviewDisplayTime,
     TransactionOverviewDataItem
@@ -54,6 +55,11 @@ export function usePeriodStatisticsWidgetBase(props: CommonPeriodStatisticsWidge
 
     const transactionOverview = computed<TransactionOverviewData>(() => overviewStore.transactionOverview);
 
+    // when a pay cycle is set, the overview's "this month" and "last month" follow the pay cycle
+    const payCycleEnabled = computed<boolean>(() => isPayCycleEnabled(settingsStore.appSettings.payCycleStartDay));
+    const thisMonthDataKey = computed<TransactionAmountsRequestType>(() => payCycleEnabled.value ? 'thisPayCycle' : 'thisMonth');
+    const lastMonthDataKey = computed<TransactionAmountsRequestType>(() => payCycleEnabled.value ? 'lastPayCycle' : 'lastMonth');
+
     const displayDateRange = computed<TransactionOverviewDisplayTime>(() => {
         return {
             today: {
@@ -70,12 +76,34 @@ export function usePeriodStatisticsWidgetBase(props: CommonPeriodStatisticsWidge
             },
             thisYear: {
                 displayTime: formatDateTimeToGregorianLikeLongYear(parseDateTimeFromUnixTime(overviewStore.transactionDataRange.thisYear.startTime))
+            },
+            thisPayCycle: {
+                displayTime: formatDateTimeToGregorianLikeLongMonth(parseDateTimeFromUnixTime(overviewStore.transactionDataRange.thisPayCycle.endTime)), // a pay cycle is named after the month it ends in
+                startTime: formatDateTimeToLongMonthDay(parseDateTimeFromUnixTime(overviewStore.transactionDataRange.thisPayCycle.startTime)),
+                endTime: formatDateTimeToLongMonthDay(parseDateTimeFromUnixTime(overviewStore.transactionDataRange.thisPayCycle.endTime))
             }
         };
     });
 
     const currentOverviewItem = computed<TransactionOverviewDataItem | undefined>(() => getOverviewItem(props.dateType));
-    const currentPeriodTitle = computed<string>(() => tt(isInteger(props.dateType) ? (DateRange.valueOf(props.dateType)?.name ?? 'Unknown') : 'Unknown'));
+    const currentPeriodTitle = computed<string>(() => {
+        const dateType = getEffectiveDateType(props.dateType);
+        return tt(isInteger(dateType) ? (DateRange.valueOf(dateType)?.name ?? 'Unknown') : 'Unknown');
+    });
+    const currentDisplayMonthName = computed<string>(() => displayDateRange.value[thisMonthDataKey.value]?.displayTime ?? '');
+    const thisMonthOverviewItem = computed<TransactionOverviewDataItem | undefined>(() => transactionOverview.value[thisMonthDataKey.value]);
+    const lastMonthOverviewItem = computed<TransactionOverviewDataItem | undefined>(() => transactionOverview.value[lastMonthDataKey.value]);
+    const currentMonthElapsedPercent = computed<number>(() => {
+        const range = overviewStore.transactionDataRange[thisMonthDataKey.value];
+        const totalSeconds = range.endTime - range.startTime + 1;
+        const elapsedSeconds = overviewStore.transactionDataRange.today.endTime - range.startTime + 1;
+
+        if (totalSeconds <= 0) {
+            return 1;
+        }
+
+        return Math.min(1, Math.max(0, elapsedSeconds / totalSeconds));
+    });
     const currentDisplayDateTime = computed<string>(() => getDisplayDateTime(props.dateType));
 
     const currentIncomeAmount = computed<BigDecimal>(() => currentOverviewItem.value?.incomeAmount ?? BIG_DECIMAL_ZERO);
@@ -119,7 +147,17 @@ export function usePeriodStatisticsWidgetBase(props: CommonPeriodStatisticsWidge
         return `/transaction/list?${overviewStore.getTransactionListPageParams({ dateType: props.dateType })}`
     });
 
+    function getEffectiveDateType(dateType: number | undefined): number | undefined {
+        if (dateType === DateRange.ThisMonth.type && payCycleEnabled.value) {
+            return DateRange.ThisPayCycle.type;
+        }
+
+        return dateType;
+    }
+
     function getOverviewItem(dateType: number | undefined): TransactionOverviewDataItem | undefined {
+        dateType = getEffectiveDateType(dateType);
+
         if (dateType === DateRange.Today.type) {
             return transactionOverview.value.today;
         } else if (dateType === DateRange.ThisWeek.type) {
@@ -128,12 +166,16 @@ export function usePeriodStatisticsWidgetBase(props: CommonPeriodStatisticsWidge
             return transactionOverview.value.thisMonth;
         } else if (dateType === DateRange.ThisYear.type) {
             return transactionOverview.value.thisYear;
+        } else if (dateType === DateRange.ThisPayCycle.type) {
+            return transactionOverview.value.thisPayCycle;
         } else {
             return undefined;
         }
     }
 
     function getDisplayDateTime(dateType: number | undefined): string {
+        dateType = getEffectiveDateType(dateType);
+
         if (dateType === DateRange.Today.type) {
             return displayDateRange.value.today?.displayTime || '';
         } else if (dateType === DateRange.ThisWeek.type) {
@@ -142,6 +184,8 @@ export function usePeriodStatisticsWidgetBase(props: CommonPeriodStatisticsWidge
             return formatRange(displayDateRange.value.thisMonth?.startTime ?? '', displayDateRange.value.thisMonth?.endTime ?? '');
         } else if (dateType === DateRange.ThisYear.type) {
             return displayDateRange.value.thisYear?.displayTime || '';
+        } else if (dateType === DateRange.ThisPayCycle.type) {
+            return formatRange(displayDateRange.value.thisPayCycle?.startTime ?? '', displayDateRange.value.thisPayCycle?.endTime ?? '');
         } else {
             return '';
         }
@@ -170,7 +214,12 @@ export function usePeriodStatisticsWidgetBase(props: CommonPeriodStatisticsWidge
         transactionOverview,
         displayDateRange,
         currentOverviewItem,
+        payCycleEnabled,
         currentPeriodTitle,
+        currentDisplayMonthName,
+        thisMonthOverviewItem,
+        lastMonthOverviewItem,
+        currentMonthElapsedPercent,
         currentDisplayDateTime,
         currentIncomeAmount,
         currentExpenseAmount,
@@ -181,6 +230,7 @@ export function usePeriodStatisticsWidgetBase(props: CommonPeriodStatisticsWidge
         currentDisplaySavingsRate,
         currentDetailsUrl,
         // functions
+        getEffectiveDateType,
         getOverviewItem,
         getDisplayDateTime,
         getDisplayAmount,

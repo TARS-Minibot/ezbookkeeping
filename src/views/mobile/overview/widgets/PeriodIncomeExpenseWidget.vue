@@ -9,7 +9,7 @@
             <template #title>
                 <div class="padding-top-half">
                     <span v-if="loading">{{ period.skeletonTitle }}</span>
-                    <span v-else-if="!loading">{{ tt(period.dateRange.name) }}</span>
+                    <span v-else-if="!loading">{{ tt(DateRange.valueOf(getEffectiveDateType(period.dateRange.type) ?? period.dateRange.type)?.name ?? period.dateRange.name) }}</span>
                 </div>
             </template>
             <template #footer>
@@ -53,6 +53,7 @@ const { tt } = useI18n();
 const overviewStore = useOverviewStore();
 
 const {
+    getEffectiveDateType,
     getOverviewItem,
     getDisplayDateTime,
     getDisplayIncomeAmount,

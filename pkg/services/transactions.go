@@ -2452,7 +2452,8 @@ func (s *TransactionService) GetUnreconciledTransactionCounts(c core.Context, ui
 }
 
 // GetAccountsAndCategoriesMonthlyInflowAndOutflow returns the every accounts monthly inflows and outflows amount by specific date range
-func (s *TransactionService) GetAccountsAndCategoriesMonthlyInflowAndOutflow(c core.Context, uid int64, startYear int32, startMonth int32, endYear int32, endMonth int32, tagFilters []*models.TransactionTagFilter, noTags bool, keyword string, matchMode core.MatchMode, clientTimezone *time.Location, useTransactionTimezone bool) (map[int32][]*models.TransactionTotalAmount, error) {
+// When payCycleStartDay is greater than 1, transactions are grouped by pay cycle (named after the month the pay cycle ends in) instead of calendar month
+func (s *TransactionService) GetAccountsAndCategoriesMonthlyInflowAndOutflow(c core.Context, uid int64, startYear int32, startMonth int32, endYear int32, endMonth int32, tagFilters []*models.TransactionTagFilter, noTags bool, keyword string, matchMode core.MatchMode, clientTimezone *time.Location, useTransactionTimezone bool, payCycleStartDay int32) (map[int32][]*models.TransactionTotalAmount, error) {
 	if uid <= 0 {
 		return nil, errs.ErrUserIdInvalid
 	}
@@ -2461,7 +2462,19 @@ func (s *TransactionService) GetAccountsAndCategoriesMonthlyInflowAndOutflow(c c
 	var err error
 
 	if startYear > 0 && startMonth > 0 {
-		startTransactionTime, _, err = utils.GetTransactionTimeRangeByYearMonth(startYear, startMonth)
+		queryStartYear, queryStartMonth := startYear, startMonth
+
+		// a pay cycle starts in the previous calendar month, so load transactions from the start of the previous month
+		if payCycleStartDay > 1 {
+			queryStartMonth--
+
+			if queryStartMonth < 1 {
+				queryStartMonth = 12
+				queryStartYear--
+			}
+		}
+
+		startTransactionTime, _, err = utils.GetTransactionTimeRangeByYearMonth(queryStartYear, queryStartMonth)
 
 		if err != nil {
 			return nil, errs.ErrSystemError
@@ -2547,7 +2560,7 @@ func (s *TransactionService) GetAccountsAndCategoriesMonthlyInflowAndOutflow(c c
 			timeZone = time.FixedZone("Transaction Timezone", int(transaction.TimezoneUtcOffset)*60)
 		}
 
-		yearMonth := utils.FormatUnixTimeToNumericYearMonth(utils.GetUnixTimeFromTransactionTime(transaction.TransactionTime), timeZone)
+		yearMonth := utils.FormatUnixTimeToNumericPayCycleYearMonth(utils.GetUnixTimeFromTransactionTime(transaction.TransactionTime), timeZone, payCycleStartDay)
 
 		if (startYearMonth > 0 && yearMonth < startYearMonth) || (endYearMonth > 0 && yearMonth > endYearMonth) {
 			continue

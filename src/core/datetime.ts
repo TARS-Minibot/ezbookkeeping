@@ -713,6 +713,11 @@ export class DateRange implements TypeAndName {
     public static readonly ThisMonth = new DateRange(7, 'This month', false, false, false, DateRangeScene.Normal, DateRangeScene.AssetTrends, DateRangeScene.InsightsExplorer);
     public static readonly LastMonth = new DateRange(8, 'Last month', false, false, false, DateRangeScene.Normal, DateRangeScene.AssetTrends, DateRangeScene.InsightsExplorer);
 
+    // Pay cycle date ranges (a "month" that starts on the user's pay cycle start day, e.g. 26th to 25th)
+    // They are only shown when the pay cycle start day is set to a day other than the 1st
+    public static readonly ThisPayCycle = new DateRange(21, 'This pay cycle', false, false, true, DateRangeScene.Normal, DateRangeScene.AssetTrends, DateRangeScene.InsightsExplorer);
+    public static readonly LastPayCycle = new DateRange(22, 'Last pay cycle', false, false, true, DateRangeScene.Normal, DateRangeScene.AssetTrends, DateRangeScene.InsightsExplorer);
+
     // Date ranges for normal and trend analysis scene
     public static readonly ThisYear = new DateRange(9, 'This year', false, false, false, DateRangeScene.Normal, DateRangeScene.TrendAnalysis, DateRangeScene.AssetTrends, DateRangeScene.InsightsExplorer);
     public static readonly LastYear = new DateRange(10, 'Last year', false, false, false, DateRangeScene.Normal, DateRangeScene.TrendAnalysis, DateRangeScene.AssetTrends, DateRangeScene.InsightsExplorer);
@@ -787,5 +792,9 @@ export class DateRange implements TypeAndName {
     public static isLastReconciledTimeRange(type: number): boolean {
         const dateRange = DateRange.allInstancesByType[type];
         return dateRange?.isLastReconciledTimeRange || false;
+    }
+
+    public static isPayCycle(type: number): boolean {
+        return type === DateRange.ThisPayCycle.type || type === DateRange.LastPayCycle.type;
     }
 }

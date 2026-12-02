@@ -10,7 +10,7 @@
                     {{ currentDisplayExpenseAmount || tt('No data') }}
                 </div>
                 <div class="display-flex justify-content-space-between">
-                    <small>{{ tt('Month elapsed') }}</small>
+                    <small>{{ payCycleEnabled ? tt('Pay cycle elapsed') : tt('Month elapsed') }}</small>
                     <small class="margin-left-half text-truncate skeleton-text" v-if="loading">100.0</small>
                     <small v-else-if="!loading">{{ displayElapsedPercent }}</small>
                 </div>
@@ -20,12 +20,12 @@
         <f7-list-item class="item-title-full-line">
             <template #footer>
                 <div class="overview-transaction-footer default-text-color display-flex justify-content-space-between">
-                    <span>{{ tt('Estimated month-end expense') }}</span>
+                    <span>{{ payCycleEnabled ? tt('Estimated pay cycle-end expense') : tt('Estimated month-end expense') }}</span>
                     <div class="margin-left-half text-truncate skeleton-text" v-if="loading">0.00 USD</div>
                     <span class="margin-left-half text-truncate" v-else-if="!loading">{{ displayEstimatedExpense }}</span>
                 </div>
                 <div class="overview-transaction-footer display-flex justify-content-space-between">
-                    <span>{{ tt('Last month total') }}</span>
+                    <span>{{ payCycleEnabled ? tt('Last pay cycle total') : tt('Last month total') }}</span>
                     <div class="margin-left-half text-truncate skeleton-text" v-if="loading">0.00 USD</div>
                     <span class="margin-left-half text-truncate" v-else-if="!loading">{{ displayLastMonthExpense }}</span>
                 </div>
@@ -35,16 +35,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { usePeriodStatisticsWidgetBase } from '@/views/base/overview/PeriodStatisticsWidgetBase.ts';
 
 import type { BigDecimal } from '@/core/numeral.ts';
-import { type DateTime, DateRange } from '@/core/datetime.ts';
+import { DateRange } from '@/core/datetime.ts';
 
 import { BIG_DECIMAL_ZERO } from '@/lib/numeral.ts';
-import { getCurrentDateTime } from '@/lib/datetime.ts';
 
 defineProps<{
     loading: boolean;
@@ -54,7 +53,10 @@ defineProps<{
 
 const { tt, formatPercentToLocalizedNumerals } = useI18n();
 const {
-    transactionOverview,
+    payCycleEnabled,
+    thisMonthOverviewItem,
+    lastMonthOverviewItem,
+    currentMonthElapsedPercent,
     currentExpenseAmount,
     currentDisplayExpenseAmount,
     getDisplayAmount
@@ -62,13 +64,10 @@ const {
     dateType: DateRange.ThisMonth.type
 });
 
-const currentDateTime = ref<DateTime>(getCurrentDateTime());
-
-const currentMonthElapsedPercent = computed<number>(() => currentDateTime.value.getGregorianCalendarDay() / currentDateTime.value.getMaxDayOfGregorianCalendarMonth());
 const estimatedExpense = computed<BigDecimal>(() => currentExpenseAmount.value.divide(currentMonthElapsedPercent.value));
-const lastMonthExpense = computed<BigDecimal>(() => transactionOverview.value.lastMonth?.expenseAmount ?? BIG_DECIMAL_ZERO);
+const lastMonthExpense = computed<BigDecimal>(() => lastMonthOverviewItem.value?.expenseAmount ?? BIG_DECIMAL_ZERO);
 
-const displayElapsedPercent = formatPercentToLocalizedNumerals(currentMonthElapsedPercent.value * 100.0, 0, '<1');
-const displayEstimatedExpense = computed<string>(() => getDisplayAmount(estimatedExpense.value, !!transactionOverview.value.thisMonth?.incompleteExpenseAmount));
-const displayLastMonthExpense = computed<string>(() => getDisplayAmount(lastMonthExpense.value, !!transactionOverview.value.lastMonth?.incompleteExpenseAmount));
+const displayElapsedPercent = computed<string>(() => formatPercentToLocalizedNumerals(currentMonthElapsedPercent.value * 100.0, 0, '<1'));
+const displayEstimatedExpense = computed<string>(() => getDisplayAmount(estimatedExpense.value, !!thisMonthOverviewItem.value?.incompleteExpenseAmount));
+const displayLastMonthExpense = computed<string>(() => getDisplayAmount(lastMonthExpense.value, !!lastMonthOverviewItem.value?.incompleteExpenseAmount));
 </script>

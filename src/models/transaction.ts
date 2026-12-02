@@ -705,6 +705,7 @@ export interface TransactionStatisticTrendsRequest extends YearMonthRangeRequest
     readonly keyword: string;
     readonly matchMode: number;
     readonly useTransactionTimezone: boolean;
+    readonly payCycleStartDay?: number; // when greater than 1, the server groups data by pay cycle instead of calendar month
 }
 
 export interface TransactionStatisticAssetTrendsRequest {
@@ -727,7 +728,9 @@ export const ALL_TRANSACTION_AMOUNTS_REQUEST_TYPE = [
     'monthBeforeLast7Months',
     'monthBeforeLast8Months',
     'monthBeforeLast9Months',
-    'monthBeforeLast10Months'
+    'monthBeforeLast10Months',
+    'thisPayCycle',
+    'lastPayCycle'
 ] as const;
 
 export type TransactionAmountsRequestType = typeof ALL_TRANSACTION_AMOUNTS_REQUEST_TYPE[number];
@@ -764,6 +767,8 @@ export interface TransactionAmountsRequestParams extends PartialRecord<Transacti
     monthBeforeLast8Months?: StartEndTime;
     monthBeforeLast9Months?: StartEndTime;
     monthBeforeLast10Months?: StartEndTime;
+    thisPayCycle?: StartEndTime;
+    lastPayCycle?: StartEndTime;
 }
 
 export class TransactionAmountsRequest {

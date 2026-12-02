@@ -44,6 +44,28 @@
                     <f7-toggle :checked="isAutoUpdateExchangeRatesData" @toggle:change="isAutoUpdateExchangeRatesData = $event"></f7-toggle>
                 </template>
             </f7-list-item>
+            <f7-list-item
+                class="item-truncate-after-text"
+                link="#"
+                @click="showPayCycleStartDayPopup = true"
+            >
+                <template #after-title>
+                    <div class="item-actual-title">
+                        <span>{{ tt('Pay Cycle Start Day') }}</span>
+                    </div>
+                </template>
+                <template #after>
+                    {{ findDisplayNameByType(allPayCycleStartDays, payCycleStartDay) }}
+                </template>
+                <list-item-selection-popup value-type="item"
+                                           key-field="type" value-field="type"
+                                           title-field="displayName"
+                                           :title="tt('Pay Cycle Start Day')"
+                                           :items="allPayCycleStartDays"
+                                           v-model:show="showPayCycleStartDayPopup"
+                                           v-model="payCycleStartDay">
+                </list-item-selection-popup>
+            </f7-list-item>
         </f7-list>
 
         <f7-block-title>{{ tt('Overview Page') }}</f7-block-title>
@@ -541,6 +563,8 @@ const {
     allAutoSaveTransactionDraftTypes,
     allImageUploadQualityTypes,
     allReconciliationStatementDateRanges,
+    allPayCycleStartDays,
+    payCycleStartDay,
     isAutoUpdateExchangeRatesData,
     showAccountBalance,
     showAmountInHomePage,
@@ -570,6 +594,7 @@ const transactionCategoriesStore = useTransactionCategoriesStore();
 const transactionTagsStore = useTransactionTagsStore();
 
 const showTimezoneUsedForStatisticsInHomePagePopup = ref<boolean>(false);
+const showPayCycleStartDayPopup = ref<boolean>(false);
 const showTransactionPictureQualityPopup = ref<boolean>(false);
 const showReconciliationStatementDefaultDateRangePopup = ref<boolean>(false);
 

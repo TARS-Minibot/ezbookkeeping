@@ -251,6 +251,7 @@ import {
     getBrowserTimezoneName,
     isDateRangeMatchFullMonths,
     isDateRangeMatchFullYears,
+    isPayCycleEnabled,
     isPM
 } from '@/lib/datetime.ts';
 
@@ -854,6 +855,10 @@ export function useI18n() {
         const allTypes: ChartDateAggregationType[] = ChartDateAggregationType.values(analysisType);
 
         for (const type of allTypes) {
+            if (type.type === ChartDateAggregationType.PayCycle.type && !isPayCycleEnabled()) {
+                continue;
+            }
+
             ret.push({
                 type: type.type,
                 displayName: t(fullName ? type.fullName : `granularity.${type.shortName}`)
@@ -1425,6 +1430,7 @@ export function useI18n() {
             const shouldSkip: boolean = !dateRange.isAvailableForScene(scene)
                 || (dateRange.isBillingCycle && !includeBillingCycle)
                 || (dateRange.isLastReconciledTimeRange && !includeLastReconciledTimeRange)
+                || (DateRange.isPayCycle(dateRange.type) && !isPayCycleEnabled())
                 || (dateRange.type === DateRange.Custom.type && !includeCustom);
 
             if (shouldSkip) {

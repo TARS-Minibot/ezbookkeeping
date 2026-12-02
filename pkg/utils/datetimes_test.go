@@ -1579,3 +1579,21 @@ func TestParseFromUnixTime(t *testing.T) {
 	actualValue := actualTime.Unix()
 	assert.Equal(t, expectedValue, actualValue)
 }
+
+func TestFormatUnixTimeToNumericPayCycleYearMonth(t *testing.T) {
+	utc8Timezone := time.FixedZone("Test Timezone", 28800) // UTC+8
+
+	// 2026-11-25 23:59:59 UTC+8 belongs to the November pay cycle (26 Oct - 25 Nov)
+	assert.Equal(t, int32(202611), FormatUnixTimeToNumericPayCycleYearMonth(time.Date(2026, 11, 25, 23, 59, 59, 0, utc8Timezone).Unix(), utc8Timezone, 26))
+
+	// 2026-11-26 00:00:00 UTC+8 belongs to the December pay cycle (26 Nov - 25 Dec)
+	assert.Equal(t, int32(202612), FormatUnixTimeToNumericPayCycleYearMonth(time.Date(2026, 11, 26, 0, 0, 0, 0, utc8Timezone).Unix(), utc8Timezone, 26))
+
+	// 2026-12-31 UTC+8 belongs to the January 2027 pay cycle
+	assert.Equal(t, int32(202701), FormatUnixTimeToNumericPayCycleYearMonth(time.Date(2026, 12, 31, 12, 0, 0, 0, utc8Timezone).Unix(), utc8Timezone, 26))
+
+	// start day 0 or 1 is the same as the calendar month
+	unixTime := time.Date(2026, 12, 31, 12, 0, 0, 0, utc8Timezone).Unix()
+	assert.Equal(t, FormatUnixTimeToNumericYearMonth(unixTime, utc8Timezone), FormatUnixTimeToNumericPayCycleYearMonth(unixTime, utc8Timezone, 0))
+	assert.Equal(t, FormatUnixTimeToNumericYearMonth(unixTime, utc8Timezone), FormatUnixTimeToNumericPayCycleYearMonth(unixTime, utc8Timezone, 1))
+}

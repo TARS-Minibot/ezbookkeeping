@@ -948,6 +948,70 @@ export function getBillingCycleLastUnixTimeBySpecifiedUnixTime(unixTime: number,
     return getBillingCycleFirstUnixTimeBySpecifiedUnixTime(unixTime, statementDate, utcOffset).add(1, 'months').subtract(1, 'seconds');
 }
 
+// Pay cycle: a user-defined "month" that starts on a fixed day (e.g. from the 26th to the 25th of the next month).
+// A pay cycle is named after the month it ends in, so 26 Nov - 25 Dec is the "December" pay cycle.
+// A start day of 1 means the pay cycle is the same as the calendar month (the feature is off).
+export const PAY_CYCLE_START_DAY_MIN = 1;
+export const PAY_CYCLE_START_DAY_MAX = 28;
+
+let currentPayCycleStartDay: number = PAY_CYCLE_START_DAY_MIN;
+
+export function normalizePayCycleStartDay(day: unknown): number {
+    if (!isNumber(day) || !Number.isInteger(day) || day < PAY_CYCLE_START_DAY_MIN || day > PAY_CYCLE_START_DAY_MAX) {
+        return PAY_CYCLE_START_DAY_MIN;
+    }
+
+    return day;
+}
+
+export function setPayCycleStartDay(day: number): void {
+    currentPayCycleStartDay = normalizePayCycleStartDay(day);
+}
+
+export function getPayCycleStartDay(): number {
+    return currentPayCycleStartDay;
+}
+
+export function isPayCycleEnabled(startDay?: number): boolean {
+    return normalizePayCycleStartDay(isNumber(startDay) ? startDay : currentPayCycleStartDay) > PAY_CYCLE_START_DAY_MIN;
+}
+
+export function getPayCycleYearMonth(year: number, month1base: number, day: number, startDay: number): Year1BasedMonth {
+    if (!isPayCycleEnabled(startDay) || day < startDay) {
+        return { year: year, month1base: month1base };
+    }
+
+    if (month1base >= 12) {
+        return { year: year + 1, month1base: 1 };
+    }
+
+    return { year: year, month1base: month1base + 1 };
+}
+
+export function getPayCycleYearMonthFromUnixTime(unixTime: number, startDay: number): TextualYearMonth | '' {
+    if (!unixTime) {
+        return '';
+    }
+
+    const dateTime = parseDateTimeFromUnixTime(unixTime);
+    const yearMonth = getPayCycleYearMonth(dateTime.getGregorianCalendarYear(), dateTime.getGregorianCalendarMonth(), dateTime.getGregorianCalendarDay(), startDay);
+
+    return `${yearMonth.year}-${yearMonth.month1base < 10 ? '0' : ''}${yearMonth.month1base}` as TextualYearMonth;
+}
+
+export function getThisPayCycleFirstUnixTime(startDay?: number): number {
+    startDay = normalizePayCycleStartDay(isNumber(startDay) ? startDay : currentPayCycleStartDay);
+
+    const today = moment.unix(getTodayFirstUnixTime());
+    const cycleStart = today.clone().subtract(today.date() - 1, 'days');
+
+    if (today.date() < startDay) {
+        cycleStart.subtract(1, 'months');
+    }
+
+    return cycleStart.add(startDay - 1, 'days').unix();
+}
+
 export function getYearFirstUnixTime(year: number): number {
     return moment().set({ year: year, month: 0, date: 1, hour: 0, minute: 0, second: 0, millisecond: 0 }).unix();
 }
@@ -1162,6 +1226,22 @@ export function getAllMonthsStartAndEndUnixTimes(startYearMonth: Year0BasedMonth
     }
 
     return allYearMonthTimes;
+}
+
+// returns every pay cycle between the two pay cycle months (inclusive);
+// each item is named after the month the pay cycle ends in, e.g. "2026-12" covers 26 Nov 2026 - 25 Dec 2026 when start day is 26
+export function getAllPayCyclesStartAndEndUnixTimes(startYearMonth: Year0BasedMonth | Year1BasedMonth | TextualYearMonth | '', endYearMonth: Year0BasedMonth | Year1BasedMonth | TextualYearMonth | '', startDay: number): YearMonthUnixTime[] {
+    const allMonths = getAllMonthsStartAndEndUnixTimes(startYearMonth, endYearMonth);
+
+    if (!isPayCycleEnabled(startDay)) {
+        return allMonths;
+    }
+
+    return allMonths.map(month => {
+        const minUnixTime = moment.unix(month.minUnixTime).subtract(1, 'months').add(startDay - 1, 'days').unix();
+        const maxUnixTime = moment.unix(month.minUnixTime).add(startDay - 1, 'days').subtract(1, 'seconds').unix();
+        return YearMonthUnixTime.of({ year: month.year, month0base: month.month0base }, minUnixTime, maxUnixTime);
+    });
 }
 
 export function getAllBillingCyclesStartAndEndUnixTimes(startUnixTime: number, endUnixTime: number, statementDate: number): YearMonthUnixTime[] {
@@ -1417,6 +1497,12 @@ export function getDateRangeByDateType(dateType: number | undefined, firstDayOfW
     } else if (dateType === DateRange.LastMonth.type) { // Last month
         maxTime = getUnixTimeBeforeUnixTime(getThisMonthFirstUnixTime(), 1, 'seconds');
         minTime = getUnixTimeBeforeUnixTime(getThisMonthFirstUnixTime(), 1, 'months');
+    } else if (dateType === DateRange.ThisPayCycle.type) { // This pay cycle (same as this month when pay cycle is off)
+        minTime = getThisPayCycleFirstUnixTime(currentPayCycleStartDay);
+        maxTime = getUnixTimeBeforeUnixTime(getUnixTimeAfterUnixTime(minTime, 1, 'months'), 1, 'seconds');
+    } else if (dateType === DateRange.LastPayCycle.type) { // Last pay cycle (same as last month when pay cycle is off)
+        maxTime = getUnixTimeBeforeUnixTime(getThisPayCycleFirstUnixTime(currentPayCycleStartDay), 1, 'seconds');
+        minTime = getUnixTimeBeforeUnixTime(getThisPayCycleFirstUnixTime(currentPayCycleStartDay), 1, 'months');
     } else if (dateType === DateRange.ThisYear.type) { // This year
         maxTime = getThisYearLastUnixTime();
         minTime = getThisYearFirstUnixTime();

@@ -16,7 +16,11 @@ import { DateRangeScene, DateRange } from '@/core/datetime.ts';
 import type { LocalizedTimezoneInfo } from '@/core/timezone.ts';
 
 import { isObjectEmpty } from '@/lib/common.ts';
-import { getCurrentUnixTime } from '@/lib/datetime.ts';
+import {
+    PAY_CYCLE_START_DAY_MIN,
+    PAY_CYCLE_START_DAY_MAX,
+    getCurrentUnixTime
+} from '@/lib/datetime.ts';
 import { getIncludedAccountsDisplayContent } from '@/lib/account.ts';
 import { getIncludedTransactionCategoriesDisplayContent } from '@/lib/category.ts';
 
@@ -29,6 +33,7 @@ export function useAppSettingPageBase() {
         getAllCurrencySortingTypes,
         getAllKeywordMatchModes,
         getAllImageUploadQualityTypes,
+        getMonthdayShortName,
         setTimeZone
     } = useI18n();
 
@@ -68,6 +73,18 @@ export function useAppSettingPageBase() {
 
     const allImageUploadQualityTypes = computed<TypeAndDisplayName[]>(() => getAllImageUploadQualityTypes());
 
+    const allPayCycleStartDays = computed<TypeAndDisplayName[]>(() => {
+        const ret: TypeAndDisplayName[] = [
+            { type: PAY_CYCLE_START_DAY_MIN, displayName: tt('Same as Calendar Month') }
+        ];
+
+        for (let day = PAY_CYCLE_START_DAY_MIN + 1; day <= PAY_CYCLE_START_DAY_MAX; day++) {
+            ret.push({ type: day, displayName: getMonthdayShortName(day) });
+        }
+
+        return ret;
+    });
+
     const allReconciliationStatementDateRanges = computed(() => getAllDateRanges(DateRangeScene.Normal, {
         includeCustom: true,
         includeBillingCycle: true,
@@ -84,6 +101,16 @@ export function useAppSettingPageBase() {
         set: (value) => {
             settingsStore.setTimeZone(value || '');
             setTimeZone(value || '');
+            transactionsStore.updateTransactionListInvalidState(true);
+            overviewStore.updateTransactionOverviewInvalidState(true);
+            statisticsStore.updateTransactionStatisticsInvalidState(true);
+        }
+    });
+
+    const payCycleStartDay = computed<number>({
+        get: () => settingsStore.appSettings.payCycleStartDay,
+        set: (value) => {
+            settingsStore.setPayCycleStartDay(value);
             transactionsStore.updateTransactionListInvalidState(true);
             overviewStore.updateTransactionOverviewInvalidState(true);
             statisticsStore.updateTransactionStatisticsInvalidState(true);
@@ -247,7 +274,9 @@ export function useAppSettingPageBase() {
         allAutoSaveTransactionDraftTypes,
         allImageUploadQualityTypes,
         allReconciliationStatementDateRanges,
+        allPayCycleStartDays,
         timeZone,
+        payCycleStartDay,
         hasAnyAccount,
         hasAnyVisibleAccount,
         hasAnyTransactionCategory,
