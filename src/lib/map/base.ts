@@ -5,6 +5,24 @@ export interface MapProvider {
     isSupportGetGeoLocationByClick(): boolean;
     asyncLoadAssets(language?: string): Promise<unknown>;
     createMapInstance(options: MapCreateOptions): MapInstance | null;
+    // Genkin (fork addition): optional business / address search, only Google Maps supports it for now
+    isSupportPlaceSearch?(): boolean;
+    searchPlaces?(query: string, near?: Coordinate): Promise<MapPlaceSuggestion[]>;
+    getPlaceDetails?(suggestion: MapPlaceSuggestion): Promise<MapPlace | null>;
+    getNearestPlace?(coordinate: Coordinate): Promise<MapPlace | null>;
+}
+
+export interface MapPlaceSuggestion {
+    readonly id: string;
+    readonly mainText: string;
+    readonly secondaryText: string;
+    readonly source: unknown;
+}
+
+export interface MapPlace {
+    readonly name: string;
+    readonly address: string;
+    readonly coordinate: Coordinate;
 }
 
 export interface MapInstance {

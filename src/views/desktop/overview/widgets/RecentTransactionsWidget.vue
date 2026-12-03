@@ -91,7 +91,7 @@ const emit = defineEmits<{
     (e: 'refresh'): void
 }>();
 
-const { tt, formatDateTimeToShortDateTime, formatAmountToLocalizedNumeralsWithCurrency } = useI18n();
+const { tt, formatDateTimeToShortDate, formatAmountToLocalizedNumeralsWithCurrency } = useI18n();
 
 const settingsStore = useSettingsStore();
 const accountsStore = useAccountsStore();
@@ -114,7 +114,7 @@ const transactions = computed<TransactionInfoResponse[]>(() => overviewStore.get
 
 function getDisplayDescription(transaction: TransactionInfoResponse): string {
     const accountName = accountsStore.allAccountsMap[transaction.sourceAccountId]?.name ?? '';
-    return `${formatDateTimeToShortDateTime(parseDateTimeFromUnixTime(transaction.time))}${accountName ? ` · ${accountName}` : ''}${transaction.comment ? ` · ${transaction.comment}` : ''}`;
+    return `${formatDateTimeToShortDate(parseDateTimeFromUnixTime(transaction.time))}${accountName ? ` · ${accountName}` : ''}${transaction.comment ? ` · ${transaction.comment}` : ''}`;
 }
 
 function getDisplayTransactionAmount(transaction: TransactionInfoResponse): string {

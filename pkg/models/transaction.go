@@ -141,6 +141,8 @@ type Transaction struct {
 	Comment              string            `xorm:"VARCHAR(255) NOT NULL"`
 	GeoLongitude         float64           `xorm:"INDEX(IDX_transaction_uid_deleted_time_longitude_latitude)"`
 	GeoLatitude          float64           `xorm:"INDEX(IDX_transaction_uid_deleted_time_longitude_latitude)"`
+	GeoPlaceName         string            `xorm:"VARCHAR(255)"` // Genkin (fork addition): name of the place picked on the map
+	GeoPlaceAddress      string            `xorm:"VARCHAR(255)"` // Genkin (fork addition): address of the place picked on the map
 	CreatedIp            string            `xorm:"VARCHAR(39)"`
 	ScheduledCreated     bool
 	CreatedUnixTime      int64
@@ -159,6 +161,8 @@ type TransactionWithAccountBalance struct {
 type TransactionGeoLocationRequest struct {
 	Latitude  float64 `json:"latitude" binding:"required"`
 	Longitude float64 `json:"longitude" binding:"required"`
+	Name      string  `json:"name" binding:"max=255"`    // Genkin (fork addition)
+	Address   string  `json:"address" binding:"max=255"` // Genkin (fork addition)
 }
 
 // TransactionCreateRequest represents all parameters of transaction creation request
@@ -421,6 +425,8 @@ type YearMonthRangeRequest struct {
 type TransactionGeoLocationResponse struct {
 	Latitude  float64 `json:"latitude"`
 	Longitude float64 `json:"longitude"`
+	Name      string  `json:"name,omitempty"`    // Genkin (fork addition)
+	Address   string  `json:"address,omitempty"` // Genkin (fork addition)
 }
 
 // TransactionInfoResponse represents a view-object of transaction
@@ -673,6 +679,8 @@ func (t *Transaction) ToTransactionInfoResponse(tagIds []int64, editable bool) *
 	if t.GeoLongitude != 0 || t.GeoLatitude != 0 {
 		geoLocation.Longitude = t.GeoLongitude
 		geoLocation.Latitude = t.GeoLatitude
+		geoLocation.Name = t.GeoPlaceName
+		geoLocation.Address = t.GeoPlaceAddress
 	} else {
 		geoLocation = nil
 	}

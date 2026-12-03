@@ -90,7 +90,7 @@
                         <v-tab value="basicInfo">
                             <span>{{ tt('Basic Information') }}</span>
                         </v-tab>
-                        <v-tab value="map" :disabled="!transaction.geoLocation" v-if="type === TransactionEditPageType.Transaction && !!getMapProvider()">
+                        <v-tab value="map" :disabled="!transaction.geoLocation && !(mode !== TransactionEditPageMode.View && isSupportPlaceSearch())" v-if="type === TransactionEditPageType.Transaction && !!getMapProvider()">
                             <span>{{ tt('Location on Map') }}</span>
                         </v-tab>
                         <v-tab value="pictures" :disabled="mode !== TransactionEditPageMode.Add && mode !== TransactionEditPageMode.Edit && (!transaction.pictures || !transaction.pictures.length)" v-if="type === TransactionEditPageType.Transaction && isTransactionPicturesEnabled()">
@@ -267,14 +267,13 @@
                                     </v-tooltip>
                                 </v-col>
                                 <v-col cols="12" md="6" v-if="type === TransactionEditPageType.Transaction">
-                                    <date-time-select
+                                    <!-- Genkin (fork change): date only, the time of day is kept behind the scenes -->
+                                    <date-select
                                         :readonly="mode === TransactionEditPageMode.View"
                                         :disabled="loading || submitting || recognizing || (mode === TransactionEditPageMode.Edit && transaction.type === TransactionType.ModifyBalance)"
-                                        :label="tt('Transaction Time')"
-                                        :timezone-utc-offset="transaction.utcOffset"
-                                        :model-value="transaction.time"
-                                        @update:model-value="updateTransactionTime"
-                                        @error="onShowDateTimeError" />
+                                        :label="tt('Transaction Date')"
+                                        :model-value="transactionDate"
+                                        @update:model-value="updateTransactionDate" />
                                 </v-col>
                                 <v-col cols="12" md="6" v-if="type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type">
                                     <schedule-frequency-select
@@ -329,7 +328,12 @@
                                         v-model:menu="geoMenuState"
                                     >
                                         <template #selection>
-                                            <span class="cursor-pointer" v-if="transaction.geoLocation">{{ `(${formatCoordinate(transaction.geoLocation)})` }}</span>
+                                            <!-- Genkin (fork change): show the place name and address, falling back to the coordinates -->
+                                            <div class="cursor-pointer geo-place-text" v-if="transaction.geoLocation && (transaction.geoLocation.name || transaction.geoLocation.address)">
+                                                <div class="geo-place-name" v-if="transaction.geoLocation.name">{{ transaction.geoLocation.name }}</div>
+                                                <div class="geo-place-address" :class="{ 'geo-place-name': !transaction.geoLocation.name }" v-if="transaction.geoLocation.address">{{ transaction.geoLocation.address }}</div>
+                                            </div>
+                                            <span class="cursor-pointer" v-else-if="transaction.geoLocation">{{ `(${formatCoordinate(transaction.geoLocation)})` }}</span>
                                             <span class="cursor-pointer" v-else-if="!transaction.geoLocation">{{ geoLocationStatusInfo }}</span>
                                         </template>
 
@@ -432,6 +436,9 @@
                         </v-form>
                     </v-window-item>
                     <v-window-item value="map">
+                        <map-place-search class="mb-3" :near="transaction.geoLocation"
+                                          @select="onPlaceSelected"
+                                          v-if="mode !== TransactionEditPageMode.View && isSupportPlaceSearch()" />
                         <map-view ref="map" map-class="transaction-edit-map-view mb-3 mb-sm-0"
                                   :enable-zoom-control="true" :geo-location="transaction.geoLocation"
                                   @click="updateSpecifiedGeoLocation">
@@ -570,6 +577,7 @@
 
 <script setup lang="ts">
 import MapView from '@/components/common/MapView.vue';
+import MapPlaceSearch from '@/components/common/MapPlaceSearch.vue';
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
 import InstalmentSettleDialog from './InstalmentSettleDialog.vue';
 
@@ -625,8 +633,10 @@ import {
     isTransactionPicturesEnabled,
     getMapProvider
 } from '@/lib/server_settings.ts';
+import type { MapPlace } from '@/lib/map/base.ts';
 import {
-    isSupportGetGeoLocationByClick
+    isSupportGetGeoLocationByClick,
+    isSupportPlaceSearch
 } from '@/lib/map/index.ts';
 import { compressJpgImageByQuality } from '@/lib/ui/common.ts';
 import logger from '@/lib/logger.ts';
@@ -721,7 +731,10 @@ const {
     setTransactionModel,
     updateTransactionModelFromRecognizedResponse,
     updateTransactionModelByAfterSaveAction,
-    updateTransactionTime,
+    transactionDate,
+    updateTransactionDate,
+    setGeoPlace,
+    setGeoLocationAndLookUpPlace,
     updateTransactionTimezone,
     swapTransactionData,
     getTransactionPictureUrl
@@ -1338,7 +1351,7 @@ function updateGeoLocation(forceUpdate: boolean): void {
 
         geoLocationStatus.value = GeoLocationStatus.Success;
 
-        transaction.value.setLatitudeAndLongitude(position.coords.latitude, position.coords.longitude);
+        setGeoLocationAndLookUpPlace(position.coords.latitude, position.coords.longitude);
     }, function (err) {
         logger.error('cannot retrieve current position', err);
         geoLocationStatus.value = GeoLocationStatus.Error;
@@ -1353,8 +1366,19 @@ function updateGeoLocation(forceUpdate: boolean): void {
 
 function updateSpecifiedGeoLocation(coordinate: Coordinate): void {
     if (isSupportGetGeoLocationByClick() && setGeoLocationByClickMap.value) {
-        transaction.value.setLatitudeAndLongitude(coordinate.latitude, coordinate.longitude);
+        setGeoLocationAndLookUpPlace(coordinate.latitude, coordinate.longitude);
         map.value?.setMarkerPosition(transaction.value.geoLocation);
+    }
+}
+
+// Genkin (fork addition): a place picked from the map search sets the location and names the transaction if it has no description yet
+function onPlaceSelected(place: MapPlace): void {
+    geoLocationStatus.value = null;
+    setGeoPlace(place);
+    map.value?.moveToLocation(place.coordinate);
+
+    if (!transaction.value.comment || !transaction.value.comment.trim()) {
+        transaction.value.comment = place.name;
     }
 }
 
@@ -1449,10 +1473,6 @@ function onUploadPicture(event: Event): void {
     uploadPicture(pictureFile);
 }
 
-function onShowDateTimeError(error: string): void {
-    desktopPageStore.addErrorToast(error);
-}
-
 // Instalment plans (fork addition): the default "when to add payments" follows the chosen account
 watch(() => [instalmentEnabled.value, transaction.value.sourceAccountId], () => {
     if (instalmentEnabled.value) {
@@ -1474,6 +1494,29 @@ defineExpose({
 </script>
 
 <style>
+/* Genkin (fork addition): place name over its address in the location field */
+.geo-place-text {
+    padding-block: 2px;
+    min-width: 0;
+}
+
+.geo-place-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.geo-place-address {
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.geo-place-address.geo-place-name {
+    font-size: inherit;
+    color: inherit;
+}
+
 .transaction-edit-amount .v-field__prepend-inner,
 .transaction-edit-amount .v-field__append-inner,
 .transaction-edit-amount .v-field__field > input {

@@ -30,7 +30,7 @@ export function useExplorerDataTablePageBase() {
     const {
         tt,
         getCurrentNumeralSystemType,
-        formatDateTimeToLongDateTime,
+        formatDateTimeToLongDate,
         formatAmountToLocalizedNumeralsWithCurrency,
         formatNumberToLocalizedNumeralsWithoutDigitGrouping,
         getTablePageOptions
@@ -128,8 +128,9 @@ export function useExplorerDataTablePageBase() {
     }
 
     function getDisplayDateTime(transaction: TransactionInsightDataItem): string {
+        // Genkin (fork change): transactions are shown by date only
         const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.time, transaction.utcOffset);
-        return formatDateTimeToLongDateTime(dateTime);
+        return formatDateTimeToLongDate(dateTime);
     }
 
     function isSameAsDefaultTimezoneOffsetMinutes(transaction: TransactionInsightDataItem): boolean {
@@ -144,7 +145,7 @@ export function useExplorerDataTablePageBase() {
         const timezoneOffsetMinutes = getTimezoneOffsetMinutes(transaction.time);
         const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.time, timezoneOffsetMinutes);
         const utcOffset = numeralSystem.value.replaceWesternArabicDigitsToLocalizedDigits(getUtcOffsetByUtcOffsetMinutes(timezoneOffsetMinutes));
-        return `${formatDateTimeToLongDateTime(dateTime)} (UTC${utcOffset})`;
+        return `${formatDateTimeToLongDate(dateTime)} (UTC${utcOffset})`;
     }
 
     function getDisplayTransactionType(transaction: TransactionInsightDataItem): string {

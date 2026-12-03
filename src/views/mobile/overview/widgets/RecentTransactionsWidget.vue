@@ -104,9 +104,8 @@
                         </div>
                         <div class="item-footer">
                             <div class="transaction-footer">
-                                <span>{{ getDisplayTime(transaction) }}</span>
+                                <!-- Genkin (fork change): no time of day -->
                                 <template v-if="getSourceAccount(transaction)">
-                                    <span>·</span>
                                     <span>{{ getSourceAccount(transaction)?.name }}</span>
                                 </template>
                                 <template v-if="getSourceAccount(transaction) && transaction.type === TransactionType.Transfer && getDestinationAccount(transaction) && getSourceAccount(transaction)?.id !== getDestinationAccount(transaction)?.id">
@@ -162,7 +161,6 @@ const {
     tt,
     getWeekdayShortName,
     getCalendarDisplayDayOfMonthFromDateTime,
-    formatDateTimeToShortTime,
     formatAmountToLocalizedNumeralsWithCurrency
 } = useI18n();
 
@@ -209,10 +207,6 @@ function getDisplayDayOfMonth(transaction: TransactionInfoResponse): string {
 
 function getDisplayDayOfWeek(transaction: TransactionInfoResponse): string {
     return getWeekdayShortName(getTransactionDateTime(transaction).getWeekDay());
-}
-
-function getDisplayTime(transaction: TransactionInfoResponse): string {
-    return formatDateTimeToShortTime(getTransactionDateTime(transaction));
 }
 
 function getDisplayAmount(transaction: TransactionInfoResponse): string {

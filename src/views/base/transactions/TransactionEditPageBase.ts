@@ -11,7 +11,7 @@ import { useTransactionsStore } from '@/stores/transaction.ts';
 import { useExchangeRatesStore } from '@/stores/exchangeRates.ts';
 
 import type { BigDecimal, NumeralSystem } from '@/core/numeral.ts';
-import type { WeekDayValue } from '@/core/datetime.ts';
+import type { WeekDayValue, TextualYearMonthDay } from '@/core/datetime.ts';
 import type { LocalizedTimezoneInfo } from '@/core/timezone.ts';
 import { ImageUploadQualityType } from '@/core/image.ts';
 import { TransactionType, TransactionQuickAddButtonActionType } from '@/core/transaction.ts';
@@ -43,6 +43,7 @@ import {
     getBrowserTimezoneName,
     getSameDateTimeWithCurrentTimezone,
     parseDateTimeFromUnixTimeWithBrowserTimezone,
+    parseDateTimeFromUnixTimeWithTimezoneOffset,
     getCurrentUnixTime
 } from '@/lib/datetime.ts';
 
@@ -50,6 +51,10 @@ import {
     type SetTransactionOptions,
     setTransactionModelByTransaction
 } from '@/lib/transaction.ts';
+
+import type { MapPlace } from '@/lib/map/base.ts';
+import { getNearestPlace } from '@/lib/map/index.ts';
+import logger from '@/lib/logger.ts';
 
 export enum TransactionEditPageType {
     Transaction = 'transaction',
@@ -489,6 +494,69 @@ export function useTransactionEditPageBase(type: TransactionEditPageType, initMo
         }
     }
 
+    // Genkin (fork addition): transactions are entered by date only. The time of day is kept
+    // behind the scenes (the time the record was created) so records on the same day stay in order.
+    const transactionDate = computed<TextualYearMonthDay>(() => {
+        const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.value.time, transaction.value.utcOffset);
+        return dateTime.getGregorianCalendarYearDashMonthDashDay();
+    });
+
+    function updateTransactionDate(newDate: TextualYearMonthDay | ''): void {
+        if (!newDate) {
+            return;
+        }
+
+        const dayDifference = getDayDifference(transactionDate.value, newDate);
+
+        if (dayDifference === null || dayDifference === 0) {
+            return;
+        }
+
+        updateTransactionTime(transaction.value.time + dayDifference * 86400);
+    }
+
+    // Genkin (fork addition): keep the place name and address with the location so they show instead of coordinates
+    function setGeoPlace(place: MapPlace): void {
+        transaction.value.setGeoPlace(place.coordinate.latitude, place.coordinate.longitude, place.name, place.address);
+    }
+
+    // a new pin (phone position or a tap on the map): use it, then look up the business or address at that spot
+    function setGeoLocationAndLookUpPlace(latitude: number, longitude: number): void {
+        const current = transaction.value.geoLocation;
+
+        if (current && current.latitude === latitude && current.longitude === longitude) {
+            return;
+        }
+
+        transaction.value.setLatitudeAndLongitude(latitude, longitude);
+
+        getNearestPlace({ latitude, longitude }).then(place => {
+            const now = transaction.value.geoLocation;
+
+            // skip if the pin moved or a place was picked while we were looking it up
+            if (!place || !now || now.latitude !== latitude || now.longitude !== longitude || now.name || now.address) {
+                return;
+            }
+
+            transaction.value.setGeoPlace(latitude, longitude, place.name, place.address);
+        }).catch(error => {
+            logger.warn('failed to look up the place at this location', error);
+        });
+    }
+
+    function getDayDifference(fromDate: TextualYearMonthDay, toDate: TextualYearMonthDay): number | null {
+        const from = fromDate.split('-').map(part => parseInt(part, 10));
+        const to = toDate.split('-').map(part => parseInt(part, 10));
+
+        if (from.length !== 3 || to.length !== 3 || from.some(isNaN) || to.some(isNaN)) {
+            return null;
+        }
+
+        const fromDay = Date.UTC(from[0] as number, (from[1] as number) - 1, from[2] as number);
+        const toDay = Date.UTC(to[0] as number, (to[1] as number) - 1, to[2] as number);
+        return Math.round((toDay - fromDay) / 86400000);
+    }
+
     function updateTransactionTimezone(timezoneName: string | null): void {
         const oldUtcOffset = transaction.value.utcOffset;
 
@@ -628,6 +696,7 @@ export function useTransactionEditPageBase(type: TransactionEditPageType, initMo
         destinationAccountCurrency,
         transactionDisplayTimezone,
         transactionTimezoneTimeDifference,
+        transactionDate,
         geoLocationStatusInfo,
         transactionDescriptionTitle,
         inputEmptyProblemMessage,
@@ -638,6 +707,9 @@ export function useTransactionEditPageBase(type: TransactionEditPageType, initMo
         updateTransactionModelFromRecognizedResponse,
         updateTransactionModelByAfterSaveAction,
         updateTransactionTime,
+        updateTransactionDate,
+        setGeoPlace,
+        setGeoLocationAndLookUpPlace,
         updateTransactionTimezone,
         swapTransactionData,
         getDisplayAmount,

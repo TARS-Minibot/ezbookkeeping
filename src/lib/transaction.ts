@@ -298,7 +298,8 @@ export function isTransactionEquals(transaction1: TransactionInfoResponse, trans
     }
 
     if (transaction1.geoLocation && transaction2.geoLocation) {
-        if (transaction1.geoLocation.latitude !== transaction2.geoLocation.latitude || transaction1.geoLocation.longitude !== transaction2.geoLocation.longitude) {
+        if (transaction1.geoLocation.latitude !== transaction2.geoLocation.latitude || transaction1.geoLocation.longitude !== transaction2.geoLocation.longitude
+            || (transaction1.geoLocation.name ?? '') !== (transaction2.geoLocation.name ?? '') || (transaction1.geoLocation.address ?? '') !== (transaction2.geoLocation.address ?? '')) {
             return false;
         }
     } else if (transaction1.geoLocation || transaction2.geoLocation) {

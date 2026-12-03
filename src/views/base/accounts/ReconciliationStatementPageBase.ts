@@ -246,8 +246,9 @@ export function useReconciliationStatementPageBase() {
     }
 
     function getDisplayDateTime(transaction: TransactionReconciliationStatementResponseItemWithInfo): string {
+        // Genkin (fork change): transactions are shown by date only
         const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.time, transaction.utcOffset);
-        return formatDateTimeToLongDateTime(dateTime);
+        return formatDateTimeToLongDate(dateTime);
     }
 
     function getDisplayDate(transaction: TransactionReconciliationStatementResponseItemWithInfo): string {
@@ -272,7 +273,7 @@ export function useReconciliationStatementPageBase() {
         const timezoneOffsetMinutes = getTimezoneOffsetMinutes(transaction.time);
         const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.time, timezoneOffsetMinutes);
         const utcOffset = numeralSystem.value.replaceWesternArabicDigitsToLocalizedDigits(getUtcOffsetByUtcOffsetMinutes(timezoneOffsetMinutes));
-        return `${formatDateTimeToLongDateTime(dateTime)} (UTC${utcOffset})`;
+        return `${formatDateTimeToLongDate(dateTime)} (UTC${utcOffset})`;
     }
 
     function getDisplaySourceAmount(transaction: TransactionReconciliationStatementResponseItemWithInfo, inDefaultCurrency?: boolean): string {

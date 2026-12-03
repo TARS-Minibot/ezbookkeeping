@@ -1063,6 +1063,14 @@ func (s *TransactionService) ModifyTransaction(c core.Context, transaction *mode
 			updateCols = append(updateCols, "geo_latitude")
 		}
 
+		if transaction.GeoPlaceName != oldTransaction.GeoPlaceName {
+			updateCols = append(updateCols, "geo_place_name")
+		}
+
+		if transaction.GeoPlaceAddress != oldTransaction.GeoPlaceAddress {
+			updateCols = append(updateCols, "geo_place_address")
+		}
+
 		// Get and verify tags
 		err = s.isTagsValid(sess, transaction.Uid, transactionTagIndexes, addTagIds)
 
@@ -2175,6 +2183,8 @@ func (s *TransactionService) GetRelatedTransferTransaction(originalTransaction *
 		Comment:              originalTransaction.Comment,
 		GeoLongitude:         originalTransaction.GeoLongitude,
 		GeoLatitude:          originalTransaction.GeoLatitude,
+		GeoPlaceName:         originalTransaction.GeoPlaceName,
+		GeoPlaceAddress:      originalTransaction.GeoPlaceAddress,
 		CreatedIp:            originalTransaction.CreatedIp,
 		CreatedUnixTime:      originalTransaction.CreatedUnixTime,
 		UpdatedUnixTime:      originalTransaction.UpdatedUnixTime,

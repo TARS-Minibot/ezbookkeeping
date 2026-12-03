@@ -226,8 +226,8 @@
                                 <div class="item-footer">
                                     <div class="transaction-footer display-flex justify-content-space-between">
                                         <div class="flex-shrink-0">
-                                            <span>{{ getDisplayTime(item.transaction) }}</span>
-                                            <span style="margin-inline-start: 4px" v-if="!isSameAsDefaultTimezoneOffsetMinutes(item.transaction)">{{ `(${getDisplayTimezone(item.transaction)})` }}</span>
+                                            <!-- Genkin (fork change): no time of day -->
+                                            <span v-if="!isSameAsDefaultTimezoneOffsetMinutes(item.transaction)">{{ `(${getDisplayTimezone(item.transaction)})` }}</span>
                                         </div>
                                         <div class="account-balance flex-shrink-1">
                                             <span>{{ isCurrentLiabilityAccount ? tt('Outstanding Balance') : tt('Balance') }}</span>
@@ -448,7 +448,6 @@ const {
     isReconciliationStatementsResponseEquals,
     setReconciliationStatements,
     getDisplayDate,
-    getDisplayTime,
     isSameAsDefaultTimezoneOffsetMinutes,
     getDisplayTimezone,
     getDisplaySourceAmount,

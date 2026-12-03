@@ -147,9 +147,11 @@ export default defineConfig(() => {
                     }
                 ]
             }),
-            Checker({
+            // Genkin (fork change): the live type checker runs out of memory on an 8 GB laptop and crashes the dev server,
+            // so it only runs when asked for (EZBK_DEV_TYPE_CHECK=1 npm run serve); `npx vue-tsc --noEmit` checks types instead
+            ...(process.env['EZBK_DEV_TYPE_CHECK'] ? [Checker({
                 vueTsc: true
-            }),
+            })] : []),
             VitePWA({
                 strategies: 'injectManifest',
                 srcDir: './',

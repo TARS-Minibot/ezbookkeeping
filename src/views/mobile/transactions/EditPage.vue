@@ -41,7 +41,7 @@
             <f7-list-item class="list-item-with-header-and-title list-item-title-hide-overflow" header="Category" title="Category Names" v-if="transaction.type !== TransactionType.ModifyBalance"></f7-list-item>
             <f7-list-item class="list-item-with-header-and-title" header="Account" title="Account Name"></f7-list-item>
             <f7-list-item class="list-item-with-header-and-title" header="Destination Account" title="Account Name" v-if="transaction.type === TransactionType.Transfer"></f7-list-item>
-            <f7-list-item class="list-item-with-header-and-title" header="Transaction Time" title="YYYY/MM/DD HH:mm:ss" v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction"></f7-list-item>
+            <f7-list-item class="list-item-with-header-and-title" header="Transaction Date" title="YYYY/MM/DD" v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction"></f7-list-item>
             <f7-list-item class="list-item-with-header-and-title" header="Scheduled Transaction Frequency" title="Every XXXXX" v-if="pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type"></f7-list-item>
             <f7-list-item class="list-item-with-header-and-title list-item-title-hide-overflow list-item-no-item-after" header="Transaction Timezone" title="(UTC XX:XX) System Default" link="#" :no-chevron="mode === TransactionEditPageMode.View" v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction || (pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type)"></f7-list-item>
             <f7-list-item class="list-item-with-header-and-title list-item-title-hide-overflow" header="Geographic Location" title="No Location" v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction"></f7-list-item>
@@ -248,20 +248,19 @@
                 :class="{ 'disabled': mode === TransactionEditPageMode.Edit && transaction.type === TransactionType.ModifyBalance, 'readonly': mode === TransactionEditPageMode.View && transaction.utcOffset === currentTimezoneOffsetMinutes }"
                 v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction"
             >
+                <!-- Genkin (fork change): date only, the time of day is kept behind the scenes -->
                 <template #header>
-                    <div class="transaction-edit-datetime-header" @click="showDateTimeDialog('time')">{{ tt('Transaction Time') }}</div>
+                    <div class="transaction-edit-datetime-header" @click="showDateTimeDialog()">{{ tt('Transaction Date') }}</div>
                 </template>
                 <template #title>
                     <div class="transaction-edit-datetime-title">
-                        <div @click="showDateTimeDialog('date')">{{ transactionDisplayDate }}</div>&nbsp;<div class="transaction-edit-datetime-time" @click="showDateTimeDialog('time')">{{ transactionDisplayTime }}</div>
+                        <div @click="showDateTimeDialog()">{{ transactionDisplayDate }}</div>
                     </div>
                 </template>
-                <date-time-selection-sheet :init-mode="transactionDateTimeSheetMode"
-                                           :timezone-utc-offset="transaction.utcOffset"
-                                           :model-value="transaction.time"
-                                           v-model:show="showTransactionDateTimeSheet"
-                                           @update:model-value="updateTransactionTime">
-                </date-time-selection-sheet>
+                <date-selection-sheet :model-value="transactionDate"
+                                      v-model:show="showTransactionDateTimeSheet"
+                                      @update:model-value="updateTransactionDate">
+                </date-selection-sheet>
             </f7-list-item>
 
             <f7-list-item
@@ -347,15 +346,22 @@
             >
                 <template #title>
                     <f7-block class="list-item-custom-title no-padding no-margin">
-                        <span v-if="transaction.geoLocation">{{ `(${formatCoordinate(transaction.geoLocation)})` }}</span>
+                        <!-- Genkin (fork change): show the place name and address, falling back to the coordinates -->
+                        <div class="geo-place-text" v-if="transaction.geoLocation && (transaction.geoLocation.name || transaction.geoLocation.address)">
+                            <div class="geo-place-name" v-if="transaction.geoLocation.name">{{ transaction.geoLocation.name }}</div>
+                            <div class="geo-place-address" :class="{ 'geo-place-name': !transaction.geoLocation.name }" v-if="transaction.geoLocation.address">{{ transaction.geoLocation.address }}</div>
+                        </div>
+                        <span v-else-if="transaction.geoLocation">{{ `(${formatCoordinate(transaction.geoLocation)})` }}</span>
                         <span v-else-if="!transaction.geoLocation">{{ geoLocationStatusInfo }}</span>
                     </f7-block>
                 </template>
 
                 <map-sheet :readonly="mode === TransactionEditPageMode.View"
-                           v-model="transaction.geoLocation"
+                           :model-value="transaction.geoLocation"
+                           @update:model-value="onMapLocationUpdated"
                            v-model:set-geo-location-by-click-map="setGeoLocationByClickMap"
-                           v-model:show="showGeoLocationMapSheet">
+                           v-model:show="showGeoLocationMapSheet"
+                           @place:select="onPlaceSelected">
                 </map-sheet>
             </f7-list-item>
 
@@ -524,6 +530,7 @@
                 <f7-actions-button v-if="mode !== TransactionEditPageMode.View" @click="clearGeoLocation">{{ tt('Clear Geographic Location') }}</f7-actions-button>
             </f7-actions-group>
             <f7-actions-group v-if="!!getMapProvider()">
+                <f7-actions-button v-if="mode !== TransactionEditPageMode.View && isSupportPlaceSearch()" @click="setGeoLocationByClickMap = false; showGeoLocationMapSheet = true">{{ tt('Search for a Place') }}</f7-actions-button>
                 <f7-actions-button :class="{ 'disabled': !transaction.geoLocation }" @click="setGeoLocationByClickMap = false; showGeoLocationMapSheet = true">{{ tt('Show on the map') }}</f7-actions-button>
             </f7-actions-group>
             <f7-actions-group>
@@ -642,7 +649,6 @@ import { isDefined, findDisplayNameByType } from '@/lib/common.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import {
     getCurrentUnixTime,
-    getTimezoneOffset,
     getTimezoneOffsetMinutes,
     parseDateTimeFromUnixTimeWithTimezoneOffset
 } from '@/lib/datetime.ts';
@@ -654,6 +660,9 @@ import {
     isTransactionPicturesEnabled,
     getMapProvider
 } from '@/lib/server_settings.ts';
+import type { Coordinate } from '@/core/coordinate.ts';
+import type { MapPlace } from '@/lib/map/base.ts';
+import { isSupportPlaceSearch } from '@/lib/map/index.ts';
 import { compressJpgImageByQuality } from '@/lib/ui/common.ts';
 import logger from '@/lib/logger.ts';
 
@@ -673,7 +682,6 @@ const {
     getMultiMonthdayShortNames,
     getMultiWeekdayLongNames,
     formatDateTimeToLongDate,
-    formatDateTimeToLongTime,
     formatGregorianTextualYearMonthDayToLongDate,
     parseAmountFromLocalizedNumerals,
     formatCoordinate
@@ -695,7 +703,6 @@ const {
     geoLocationStatus,
     setGeoLocationByClickMap,
     transaction,
-    numeralSystem,
     currentTimezoneOffsetMinutes,
     defaultCurrency,
     firstDayOfWeek,
@@ -728,7 +735,10 @@ const {
     setTransactionModel,
     updateTransactionModelFromRecognizedResponse,
     updateTransactionModelByAfterSaveAction,
-    updateTransactionTime,
+    transactionDate,
+    updateTransactionDate,
+    setGeoPlace,
+    setGeoLocationAndLookUpPlace,
     updateTransactionTimezone,
     swapTransactionData,
     getDisplayAmount,
@@ -774,7 +784,6 @@ const pictureInput = useTemplateRef<HTMLInputElement>('pictureInput');
 const loadingError = ref<unknown | null>(null);
 const removingPictureId = ref<string | null>(null);
 const pastedText = ref<string>('');
-const transactionDateTimeSheetMode = ref<string>('time');
 const showTimeInDefaultTimezone = ref<boolean>(false);
 const showInstalmentCountPopup = ref<boolean>(false);
 const showInstalmentFrequencyPopup = ref<boolean>(false);
@@ -846,17 +855,6 @@ const transactionDisplayDate = computed<string>(() => {
 
     const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.value.time, getTimezoneOffsetMinutes(transaction.value.time));
     return formatDateTimeToLongDate(dateTime);
-});
-
-const transactionDisplayTime = computed<string>(() => {
-    if (mode.value !== TransactionEditPageMode.View || !showTimeInDefaultTimezone.value) {
-        const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.value.time, transaction.value.utcOffset);
-        return formatDateTimeToLongTime(dateTime);
-    }
-
-    const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.value.time, getTimezoneOffsetMinutes(transaction.value.time));
-    const utcOffset = numeralSystem.value.replaceWesternArabicDigitsToLocalizedDigits(getTimezoneOffset(transaction.value.time));
-    return `${formatDateTimeToLongTime(dateTime)} (UTC${utcOffset})`;
 });
 
 const transactionDisplayTimezoneName = computed<string>(() => {
@@ -1455,7 +1453,7 @@ function updateGeoLocation(forceUpdate: boolean): void {
 
         geoLocationStatus.value = GeoLocationStatus.Success;
 
-        transaction.value.setLatitudeAndLongitude(position.coords.latitude, position.coords.longitude);
+        setGeoLocationAndLookUpPlace(position.coords.latitude, position.coords.longitude);
     }, function (err) {
         logger.error('cannot retrieve current position', err);
         geoLocationStatus.value = GeoLocationStatus.Error;
@@ -1473,11 +1471,29 @@ function clearGeoLocation(): void {
     transaction.value.removeGeoLocation();
 }
 
-function showDateTimeDialog(sheetMode: string): void {
+// Genkin (fork addition): a place picked from the map search also names the transaction if it has no description yet
+function onPlaceSelected(place: MapPlace): void {
+    geoLocationStatus.value = null;
+    setGeoPlace(place);
+
+    if (!transaction.value.comment || !transaction.value.comment.trim()) {
+        transaction.value.comment = place.name;
+    }
+}
+
+function onMapLocationUpdated(coordinate: Coordinate | undefined): void {
+    if (!coordinate) {
+        transaction.value.removeGeoLocation();
+        return;
+    }
+
+    setGeoLocationAndLookUpPlace(coordinate.latitude, coordinate.longitude);
+}
+
+function showDateTimeDialog(): void {
     if (mode.value === TransactionEditPageMode.View) {
         showTimeInDefaultTimezone.value = !showTimeInDefaultTimezone.value;
     } else {
-        transactionDateTimeSheetMode.value = sheetMode;
         showTransactionDateTimeSheet.value = true;
     }
 }
@@ -1686,6 +1702,32 @@ init();
 </script>
 
 <style>
+/* Genkin (fork addition): place name over its address in the location row */
+.geo-place-text {
+    white-space: normal;
+}
+
+.geo-place-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.geo-place-address {
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--f7-list-item-footer-text-color);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.geo-place-address.geo-place-name {
+    font-size: inherit;
+    color: inherit;
+}
+
 .category-separate-icon.icon {
     margin-inline-start: 5px;
     margin-inline-end: 5px;

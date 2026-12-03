@@ -208,9 +208,9 @@ export class Transaction implements TransactionInfoResponse {
         return this._geoLocation.toNormalizedCoordinate();
     }
 
-    public setGeoLocation(geoLocation?: Coordinate): void {
+    public setGeoLocation(geoLocation?: TransactionGeoLocationResponse): void {
         if (geoLocation) {
-            this._geoLocation = TransactionGeoLocation.createNewGeoLocation(geoLocation.latitude, geoLocation.longitude);
+            this._geoLocation = TransactionGeoLocation.createNewGeoLocation(geoLocation.latitude, geoLocation.longitude, geoLocation.name, geoLocation.address);
         } else {
             this._geoLocation = undefined;
         }
@@ -218,6 +218,19 @@ export class Transaction implements TransactionInfoResponse {
 
     public setLatitudeAndLongitude(latitude: number, longitude: number): void {
         this._geoLocation = TransactionGeoLocation.createNewGeoLocation(latitude, longitude);
+    }
+
+    // Genkin (fork addition): a location with the place name and address shown instead of the coordinates
+    public setGeoPlace(latitude: number, longitude: number, name?: string, address?: string): void {
+        this._geoLocation = TransactionGeoLocation.createNewGeoLocation(latitude, longitude, name, address);
+    }
+
+    public getGeoLocationRequest(): TransactionGeoLocationRequest | undefined {
+        if (!this._geoLocation) {
+            return undefined;
+        }
+
+        return this._geoLocation.toRequest();
     }
 
     public removeGeoLocation(): void {
@@ -244,7 +257,7 @@ export class Transaction implements TransactionInfoResponse {
             tagIds: this.tagIds,
             pictureIds: this.getPictureIds(),
             comment: this.comment,
-            geoLocation: this.getNormalizedGeoLocation(),
+            geoLocation: this.getGeoLocationRequest(),
             clientSessionId: clientSessionId
         };
     }
@@ -270,7 +283,7 @@ export class Transaction implements TransactionInfoResponse {
             tagIds: this.tagIds,
             pictureIds: this.getPictureIds(),
             comment: this.comment,
-            geoLocation: this.getNormalizedGeoLocation()
+            geoLocation: this.getGeoLocationRequest()
         };
     }
 
@@ -361,7 +374,7 @@ export class Transaction implements TransactionInfoResponse {
         }
 
         if (transactionResponse.geoLocation) {
-            transaction.setLatitudeAndLongitude(transactionResponse.geoLocation.latitude, transactionResponse.geoLocation.longitude);
+            transaction.setGeoLocation(transactionResponse.geoLocation);
         }
 
         return transaction;
@@ -423,14 +436,18 @@ export class Transaction implements TransactionInfoResponse {
 export class TransactionGeoLocation implements TransactionGeoLocationRequest {
     public latitude: number;
     public longitude: number;
+    public name?: string; // Genkin (fork addition)
+    public address?: string; // Genkin (fork addition)
 
-    private constructor(latitude: number, longitude: number) {
+    private constructor(latitude: number, longitude: number, name?: string, address?: string) {
         this.latitude = latitude;
         this.longitude = longitude;
+        this.name = name || undefined;
+        this.address = address || undefined;
     }
 
-    public static createNewGeoLocation(latitude: number, longitude: number): TransactionGeoLocation {
-        return new TransactionGeoLocation(latitude, longitude);
+    public static createNewGeoLocation(latitude: number, longitude: number, name?: string, address?: string): TransactionGeoLocation {
+        return new TransactionGeoLocation(latitude, longitude, name, address);
     }
 
     public static of(coordinate: Coordinate): TransactionGeoLocation {
@@ -439,6 +456,17 @@ export class TransactionGeoLocation implements TransactionGeoLocationRequest {
 
     public toNormalizedCoordinate(): Coordinate {
         return getNormalizedCoordinate(this);
+    }
+
+    public toRequest(): TransactionGeoLocationRequest {
+        const coordinate = this.toNormalizedCoordinate();
+
+        return {
+            latitude: coordinate.latitude,
+            longitude: coordinate.longitude,
+            name: (this.name ?? '').substring(0, 255),
+            address: (this.address ?? '').substring(0, 255)
+        };
     }
 }
 
@@ -528,6 +556,8 @@ export interface TransactionDraft {
 export interface TransactionGeoLocationRequest {
     readonly latitude: number;
     readonly longitude: number;
+    readonly name?: string; // Genkin (fork addition)
+    readonly address?: string; // Genkin (fork addition)
 }
 
 export interface TransactionCreateRequest {
@@ -661,7 +691,10 @@ export interface TransactionReconciliationStatementRequest {
     readonly endTime: number;
 }
 
-export type TransactionGeoLocationResponse = Coordinate;
+export interface TransactionGeoLocationResponse extends Coordinate {
+    readonly name?: string; // Genkin (fork addition)
+    readonly address?: string; // Genkin (fork addition)
+}
 
 export interface TransactionInfoResponse {
     readonly id: string;

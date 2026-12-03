@@ -1064,7 +1064,7 @@ export default {
         return url;
     },
     generateGoogleMapJavascriptUrl: (language: string | undefined, callbackFnName: string): string => {
-        let url = `${GOOGLE_MAP_JAVASCRIPT_URL}?key=${getGoogleMapAPIKey()}&libraries=core,marker&callback=${callbackFnName}`;
+        let url = `${GOOGLE_MAP_JAVASCRIPT_URL}?key=${getGoogleMapAPIKey()}&libraries=core,marker,places&callback=${callbackFnName}`;
 
         if (language) {
             url = url + `&language=${language}`;

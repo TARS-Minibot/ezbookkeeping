@@ -95,6 +95,7 @@ export function useTransactionListPageBase() {
         getCurrentNumeralSystemType,
         formatDateTimeToLongDateTime,
         formatDateTimeToLongDate,
+        formatDateTimeToShortDate,
         formatDateTimeToShortTime,
         formatDateTimeToGregorianLikeLongYearMonth,
         formatDateRange,
@@ -424,6 +425,12 @@ export function useTransactionListPageBase() {
         return formatDateTimeToShortTime(dateTime);
     }
 
+    // Genkin (fork addition): transactions are shown by date only
+    function getDisplayShortDate(transaction: Transaction): string {
+        const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.time, transaction.utcOffset);
+        return formatDateTimeToShortDate(dateTime);
+    }
+
     function getDisplayLongDate(transaction: Transaction): string {
         const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.time, transaction.utcOffset);
         return formatDateTimeToLongDate(dateTime);
@@ -443,7 +450,7 @@ export function useTransactionListPageBase() {
         const timezoneOffsetMinutes = getTimezoneOffsetMinutes(transaction.time);
         const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.time, timezoneOffsetMinutes);
         const utcOffset = numeralSystem.value.replaceWesternArabicDigitsToLocalizedDigits(getUtcOffsetByUtcOffsetMinutes(timezoneOffsetMinutes));
-        return `${formatDateTimeToLongDateTime(dateTime)} (UTC${utcOffset})`;
+        return `${formatDateTimeToLongDate(dateTime)} (UTC${utcOffset})`;
     }
 
     function getDisplayAmount(transaction: Transaction, inUserDefaultCurrency?: boolean): string {
@@ -581,6 +588,7 @@ export function useTransactionListPageBase() {
         getDailyTotalAmounts,
         getDisplayMonthTotalAmount,
         getDisplayTime,
+        getDisplayShortDate,
         getDisplayLongDate,
         getDisplayLongYearMonth,
         getDisplayTimezone,

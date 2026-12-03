@@ -14,11 +14,23 @@
             </f7-list-item>
         </f7-list>
 
-        <f7-block-title>{{ tt('Upcoming Payments') }}</f7-block-title>
-        <f7-list strong inset dividers v-if="!loading && !upcomingPaymentMonths.length">
+        <!-- the upcoming payments can be folded away so the plans below are easy to reach -->
+        <f7-block-title class="instalments-upcoming-title">
+            <f7-link class="instalments-upcoming-toggle" :aria-expanded="!upcomingCollapsed ? 'true' : 'false'"
+                     @click="toggleUpcomingCollapsed">
+                <span>{{ tt('Upcoming Payments') }}</span>
+                <span class="instalments-upcoming-end">
+                    <span class="instalments-upcoming-summary" v-if="upcomingCollapsed && upcomingPaymentCount">
+                        {{ tt('format.misc.paymentCount', { count: upcomingPaymentCount }) }}
+                    </span>
+                    <f7-icon class="instalments-upcoming-chevron" :f7="upcomingCollapsed ? 'chevron_down' : 'chevron_up'"></f7-icon>
+                </span>
+            </f7-link>
+        </f7-block-title>
+        <f7-list strong inset dividers v-if="!upcomingCollapsed && !loading && !upcomingPaymentMonths.length">
             <f7-list-item :title="tt('No upcoming instalment payments')"></f7-list-item>
         </f7-list>
-        <template :key="month.yearMonth" v-for="month in upcomingPaymentMonths">
+        <template :key="month.yearMonth" v-for="month in (upcomingCollapsed ? [] : upcomingPaymentMonths)">
             <f7-list strong inset dividers class="margin-vertical-half">
                 <f7-list-item group-title>
                     <div class="display-flex justify-content-space-between" style="width: 100%">
@@ -78,6 +90,8 @@
 </template>
 
 <script setup lang="ts">
+import { ref, computed } from 'vue';
+
 import { useInstalmentListPageBase } from '@/views/base/transactions/InstalmentListPageBase.ts';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -100,6 +114,30 @@ const {
     getNextPaymentShortText,
     reload
 } = useInstalmentListPageBase();
+
+const UPCOMING_COLLAPSED_STORAGE_KEY = 'ebk_instalments_upcoming_collapsed';
+
+const upcomingCollapsed = ref<boolean>(readUpcomingCollapsed());
+const upcomingPaymentCount = computed<number>(() => upcomingPaymentMonths.value.reduce((count, month) => count + month.payments.length, 0));
+
+function readUpcomingCollapsed(): boolean {
+    try {
+        return window.localStorage.getItem(UPCOMING_COLLAPSED_STORAGE_KEY) === 'true';
+    } catch {
+        return false;
+    }
+}
+
+function toggleUpcomingCollapsed(): void {
+    upcomingCollapsed.value = !upcomingCollapsed.value;
+
+    try {
+        // remember the choice for the next visit
+        window.localStorage.setItem(UPCOMING_COLLAPSED_STORAGE_KEY, upcomingCollapsed.value ? 'true' : 'false');
+    } catch {
+        // ignore storage errors (e.g. private browsing)
+    }
+}
 
 function reloadPage(done?: () => void): void {
     const force = !!done;
@@ -124,3 +162,30 @@ function onPageAfterIn(): void {
     reloadPage();
 }
 </script>
+
+<style>
+.instalments-upcoming-title .instalments-upcoming-toggle.link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    color: inherit;
+}
+
+.instalments-upcoming-title .instalments-upcoming-end {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-inline-start: auto;
+}
+
+.instalments-upcoming-title .instalments-upcoming-summary {
+    font-weight: normal;
+    text-transform: none;
+    opacity: 0.7;
+}
+
+.instalments-upcoming-title .instalments-upcoming-chevron {
+    font-size: 16px;
+}
+</style>

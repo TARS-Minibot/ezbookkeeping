@@ -13,6 +13,9 @@
             </div>
         </f7-toolbar>
         <f7-page-content class="no-margin no-padding">
+            <div class="map-sheet-place-search" v-if="!readonly && isSupportPlaceSearch()">
+                <map-place-search :near="geoLocation" @select="onPlaceSelected" />
+            </div>
             <map-view ref="map" height="var(--ebk-map-sheet-height)"
                       :enable-zoom-control="false" :geo-location="geoLocation"
                       @click="updateSpecifiedGeoLocation">
@@ -39,12 +42,14 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue';
 import MapView from '@/components/common/MapView.vue';
+import MapPlaceSearch from '@/components/common/MapPlaceSearch.vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
 import type { Coordinate } from '@/core/coordinate.ts';
 
-import { isSupportGetGeoLocationByClick } from '@/lib/map/index.ts';
+import type { MapPlace } from '@/lib/map/base.ts';
+import { isSupportGetGeoLocationByClick, isSupportPlaceSearch } from '@/lib/map/index.ts';
 
 type MapViewType = InstanceType<typeof MapView>;
 
@@ -59,6 +64,7 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: Coordinate | undefined): void;
     (e: 'update:setGeoLocationByClickMap', value: boolean): void;
     (e: 'update:show', value: boolean): void;
+    (e: 'place:select', value: MapPlace): void;
 }>();
 
 const { tt } = useI18n();
@@ -81,6 +87,17 @@ function updateSpecifiedGeoLocation(coordinate: Coordinate): void {
     }
 }
 
+function onPlaceSelected(place: MapPlace): void {
+    if (props.readonly) {
+        return;
+    }
+
+    // tell the page first so it keeps the place name with the new pin
+    emit('place:select', place);
+    geoLocation.value = place.coordinate;
+    map.value?.moveToLocation(place.coordinate);
+}
+
 function switchSetGeoLocationByClickMap(value: boolean): void {
     emit('update:setGeoLocationByClickMap', value);
 }
@@ -101,6 +118,11 @@ function onSheetClosed(): void {
 </script>
 
 <style>
+.map-sheet .map-sheet-place-search {
+    padding: 10px 12px;
+    margin-top: var(--f7-toolbar-height);
+}
+
 .map-sheet .map-view-container {
     --ebk-map-sheet-height: 310px;
 

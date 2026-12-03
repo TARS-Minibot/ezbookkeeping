@@ -140,6 +140,20 @@ function setMarkerPosition(geoLocation?: Coordinate): void {
     }
 }
 
+// Genkin (fork addition): jump to a searched place and pin it
+function moveToLocation(geoLocation: Coordinate): void {
+    if (!mapInstance.value || !mapInstance.value.inited) {
+        return;
+    }
+
+    const level = Math.max(mapInstance.value.getDefaultZoomLevel(), 16);
+    initCenter.value.latitude = geoLocation.latitude;
+    initCenter.value.longitude = geoLocation.longitude;
+    zoomLevel.value = level;
+    mapInstance.value.setMapCenterTo(geoLocation, level);
+    mapInstance.value.setMapCenterMarker(geoLocation);
+}
+
 function allowZoomIn(): boolean {
     if (!mapSupported.value || !mapDependencyLoaded.value || !mapInstance.value) {
         return false;
@@ -175,6 +189,7 @@ function zoomOut(): void {
 defineExpose({
     initMapView,
     setMarkerPosition,
+    moveToLocation,
     allowZoomIn,
     allowZoomOut,
     zoomIn,

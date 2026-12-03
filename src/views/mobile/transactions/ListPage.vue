@@ -289,9 +289,9 @@
                                                 </f7-chip>
                                             </div>
                                             <div class="transaction-footer">
-                                                <span>{{ getDisplayTime(transaction) }}</span>
+                                                <!-- Genkin (fork change): no time of day, the day is already shown on the left -->
                                                 <span v-if="!isSameAsDefaultTimezoneOffsetMinutes(transaction)">{{ `(${getDisplayTimezone(transaction)})` }}</span>
-                                                <span v-if="transaction.sourceAccount">·</span>
+                                                <span v-if="transaction.sourceAccount && !isSameAsDefaultTimezoneOffsetMinutes(transaction)">·</span>
                                                 <span v-if="transaction.sourceAccount">{{ transaction.sourceAccount.name }}</span>
                                                 <f7-icon class="transaction-account-arrow icon-with-direction" f7="arrow_right" v-if="transaction.sourceAccount && transaction.type === TransactionType.Transfer && transaction.destinationAccount && transaction.sourceAccount.id !== transaction.destinationAccount.id"></f7-icon>
                                                 <span v-if="transaction.sourceAccount && transaction.type === TransactionType.Transfer && transaction.destinationAccount && transaction.sourceAccount.id !== transaction.destinationAccount.id">{{ transaction.destinationAccount.name }}</span>
@@ -780,7 +780,6 @@ const {
     hasMonthTotalAmount,
     getDailyTotalAmounts,
     getDisplayMonthTotalAmount,
-    getDisplayTime,
     getDisplayLongYearMonth,
     getDisplayTimezone,
     getDisplayAmount,
