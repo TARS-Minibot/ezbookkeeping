@@ -1,5 +1,5 @@
 :root {
-    --v-font-body: Inter, sans-serif, -apple-system, blinkmacsystemfont, Segoe UI, roboto, Helvetica Neue, arial, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol;
+    --v-font-body: 'Zen Kaku Gothic New', Inter, sans-serif, -apple-system, blinkmacsystemfont, Segoe UI, roboto, Helvetica Neue, arial, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol;
     --v-expand-panel-title-bg: rgba(var(--v-theme-on-surface), 0.04);
     --v-expand-panel-disabled-title-bg: rgba(var(--v-theme-on-surface), 0.02);
     --v-card-title-bg: rgba(var(--v-theme-on-surface), 0.04);
@@ -9,7 +9,7 @@
     --ebk-icon-font-size: 28px;
     --ebk-icon-default-color: #000;
 
-    --ebk-primary-color: 198, 126, 72;
+    --ebk-primary-color: 179, 50, 42;
     --ebk-sidebar-width: 16rem;
     --ebk-navbar-height: 4rem;
     --ebk-page-gutter: clamp(0.875rem, 0.6vw, 0.6rem);

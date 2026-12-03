@@ -1,7 +1,7 @@
 {
     "global": {
         "app": {
-            "title": "ezBookkeeping"
+            "title": "Genkin"
         }
     },
     "language": {
@@ -182,23 +182,23 @@
             "ruleCount": "{count} reguł",
             "accountActivationAndResendValidationEmailTip": "Link aktywacyjny wysłano na adres {email}. Jeśli wiadomość nie dotarła, wpisz ponownie hasło i kliknij poniższy przycisk, aby wysłać ją ponownie.",
             "resendValidationEmailTip": "Jeśli wiadomość nie dotarła, wpisz ponownie hasło i kliknij poniższy przycisk, aby ponownie wysłać wiadomość na adres {email}.",
-            "oauth2bindTip": "Logujesz się do użytkownika {userName} za pomocą {providerName}. Wprowadź hasło ezBookkeeping, aby potwierdzić."
+            "oauth2bindTip": "Logujesz się do użytkownika {userName} za pomocą {providerName}. Wprowadź hasło Genkin, aby potwierdzić."
         }
     },
     "dataExport": {
-        "defaultExportFilename": "ezBookkeeping_eksport_danych",
-        "exportFilename": "ezBookkeeping_{nickname}_eksport_danych",
-        "defaultExportStatisticsFileName": "ezBookkeeping_dane_statystyczne",
-        "exportStatisticsFileName": "ezBookkeeping_{nickname}_dane_statystyczne",
-        "defaultExportReconciliationStatementsFileName": "ezBookkeeping_wyrownania_salda",
-        "exportReconciliationStatementsFileName": "ezBookkeeping_{nickname}_wyrownania_salda",
-        "defaultInsightsExplorerQueryFileName": "ezBookkeeping_zapytanie_eksploratora_danych",
-        "insightsExplorerQueryFileName": "ezBookkeeping_{nickname}_zapytanie_eksploratora_danych",
-        "defaultImportDataMappingFileName": "ezBookkeeping_mapowanie_danych_importu",
-        "defaultImportHandlingScript": "ezBookkeeping_skrypt_przetwarzania",
-        "defaultImportReplaceRuleFileName": "ezBookkeeping_regula_zamiany_importu",
-        "defaultImportCheckResultFileName": "ezBookkeeping_wynik_sprawdzania_importu",
-        "defaultOverviewLayoutFileName": "ezBookkeeping_uklad_przegladu"
+        "defaultExportFilename": "Genkin_eksport_danych",
+        "exportFilename": "Genkin_{nickname}_eksport_danych",
+        "defaultExportStatisticsFileName": "Genkin_dane_statystyczne",
+        "exportStatisticsFileName": "Genkin_{nickname}_dane_statystyczne",
+        "defaultExportReconciliationStatementsFileName": "Genkin_wyrownania_salda",
+        "exportReconciliationStatementsFileName": "Genkin_{nickname}_wyrownania_salda",
+        "defaultInsightsExplorerQueryFileName": "Genkin_zapytanie_eksploratora_danych",
+        "insightsExplorerQueryFileName": "Genkin_{nickname}_zapytanie_eksploratora_danych",
+        "defaultImportDataMappingFileName": "Genkin_mapowanie_danych_importu",
+        "defaultImportHandlingScript": "Genkin_skrypt_przetwarzania",
+        "defaultImportReplaceRuleFileName": "Genkin_regula_zamiany_importu",
+        "defaultImportCheckResultFileName": "Genkin_wynik_sprawdzania_importu",
+        "defaultOverviewLayoutFileName": "Genkin_uklad_przegladu"
     },
     "calendar": {
         "Gregorian": "Gregoriański",
@@ -1824,8 +1824,8 @@
     "Date is too early": "Data jest zbyt wczesna",
     "User Canceled": "Anulowano przez użytkownika",
     "Unable to load language resources. Please try again.": "Nie można wczytać zasobów językowych. Spróbuj ponownie.",
-    "Welcome to ezBookkeeping": "Witaj w ezBookkeeping",
-    "Please log in with your ezBookkeeping account": "Zaloguj się na swoje konto ezBookkeeping",
+    "Welcome to ezBookkeeping": "Witaj w Genkin",
+    "Please log in with your ezBookkeeping account": "Zaloguj się na swoje konto Genkin",
     "Unlock Application": "Odblokuj aplikację",
     "Please enter your PIN code or use WebAuthn to unlock application": "Wprowadź kod PIN lub użyj WebAuthn, aby odblokować aplikację",
     "Please enter your PIN code to unlock application": "Wprowadź kod PIN, aby odblokować aplikację",
@@ -2286,13 +2286,13 @@
     "Filter Description": "Opis filtra",
     "How to import this file?": "Jak zaimportować ten plik?",
     "How to export this file?": "Jak wyeksportować ten plik?",
-    "ezBookkeeping File Format": "Format pliku ezBookkeeping",
+    "ezBookkeeping File Format": "Format pliku Genkin",
     "Custom File Format": "Własny format pliku",
     "General Data Exchange Format": "Ogólny format wymiany danych",
     "General Bank Statement Format": "Ogólny format wyciągu bankowego",
     "Other Bank/Payment App Statement File": "Inny plik wyciągu banku/aplikacji płatniczej",
     "Other Finance App File Format": "Inny format aplikacji finansowej",
-    "ezbookkeeping Data Export File": "Plik eksportu danych ezBookkeeping",
+    "ezbookkeeping Data Export File": "Plik eksportu danych Genkin",
     "Excel Workbook File": "Skoroszyt Excel",
     "Excel Workbook File (.xlsx)": "Plik skoroszytu Excel (.xlsx)",
     "Excel 97-2003 Workbook File (.xls)": "Skoroszyt Excel 97–2003 (.xls)",

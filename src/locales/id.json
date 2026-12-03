@@ -1,7 +1,7 @@
 {
     "global": {
         "app": {
-            "title": "ezBookkeeping"
+            "title": "Genkin"
         }
     },
     "language": {
@@ -182,23 +182,23 @@
             "ruleCount": "{count} aturan",
             "accountActivationAndResendValidationEmailTip": "Tautan aktivasi akun telah dikirim ke alamat email Anda: {email}. Jika Anda tidak menerima email tersebut, silakan masukkan kembali kata sandi Anda dan klik tombol di bawah untuk mengirim ulang email validasi.",
             "resendValidationEmailTip": "Jika Anda tidak menerima email tersebut, silakan masukkan kembali kata sandi Anda dan klik tombol di bawah untuk mengirim ulang email validasi ke: {email}",
-            "oauth2bindTip": "Anda masuk ke pengguna {userName} menggunakan {providerName}. Silakan masukkan kata sandi ezBookkeeping Anda untuk memverifikasi."
+            "oauth2bindTip": "Anda masuk ke pengguna {userName} menggunakan {providerName}. Silakan masukkan kata sandi Genkin Anda untuk memverifikasi."
         }
     },
     "dataExport": {
-        "defaultExportFilename": "ezBookkeeping_ekspor_data",
-        "exportFilename": "ezBookkeeping_{nickname}_ekspor_data",
-        "defaultExportStatisticsFileName": "ezBookkeeping_data_statistik",
-        "exportStatisticsFileName": "ezBookkeeping_{nickname}_data_statistik",
-        "defaultExportReconciliationStatementsFileName": "ezBookkeeping_laporan_rekonsiliasi",
-        "exportReconciliationStatementsFileName": "ezBookkeeping_{nickname}_laporan_rekonsiliasi",
-        "defaultInsightsExplorerQueryFileName": "ezBookkeeping_kueri_penjelajah_wawasan",
-        "insightsExplorerQueryFileName": "ezBookkeeping_{nickname}_kueri_penjelajah_wawasan",
-        "defaultImportDataMappingFileName": "ezBookkeeping_pemetaan_data_impor",
-        "defaultImportHandlingScript": "ezBookkeeping_skrip_pemrosesan",
-        "defaultImportReplaceRuleFileName": "ezBookkeeping_aturan_penggantian_impor",
-        "defaultImportCheckResultFileName": "ezBookkeeping_hasil_pemeriksaan_impor",
-        "defaultOverviewLayoutFileName": "ezBookkeeping_tata_letak_ringkasan"
+        "defaultExportFilename": "Genkin_ekspor_data",
+        "exportFilename": "Genkin_{nickname}_ekspor_data",
+        "defaultExportStatisticsFileName": "Genkin_data_statistik",
+        "exportStatisticsFileName": "Genkin_{nickname}_data_statistik",
+        "defaultExportReconciliationStatementsFileName": "Genkin_laporan_rekonsiliasi",
+        "exportReconciliationStatementsFileName": "Genkin_{nickname}_laporan_rekonsiliasi",
+        "defaultInsightsExplorerQueryFileName": "Genkin_kueri_penjelajah_wawasan",
+        "insightsExplorerQueryFileName": "Genkin_{nickname}_kueri_penjelajah_wawasan",
+        "defaultImportDataMappingFileName": "Genkin_pemetaan_data_impor",
+        "defaultImportHandlingScript": "Genkin_skrip_pemrosesan",
+        "defaultImportReplaceRuleFileName": "Genkin_aturan_penggantian_impor",
+        "defaultImportCheckResultFileName": "Genkin_hasil_pemeriksaan_impor",
+        "defaultOverviewLayoutFileName": "Genkin_tata_letak_ringkasan"
     },
     "calendar": {
         "Gregorian": "Gregorian",
@@ -1824,8 +1824,8 @@
     "Date is too early": "Tanggal terlalu awal",
     "User Canceled": "Dibatalkan Pengguna",
     "Unable to load language resources. Please try again.": "Tidak dapat memuat sumber daya bahasa. Silakan coba lagi.",
-    "Welcome to ezBookkeeping": "Selamat datang di ezBookkeeping",
-    "Please log in with your ezBookkeeping account": "Silakan masuk dengan akun ezBookkeeping Anda",
+    "Welcome to ezBookkeeping": "Selamat datang di Genkin",
+    "Please log in with your ezBookkeeping account": "Silakan masuk dengan akun Genkin Anda",
     "Unlock Application": "Buka Kunci Aplikasi",
     "Please enter your PIN code or use WebAuthn to unlock application": "Silakan masukkan kode PIN Anda atau gunakan WebAuthn untuk membuka kunci aplikasi",
     "Please enter your PIN code to unlock application": "Silakan masukkan kode PIN Anda untuk membuka kunci aplikasi",
@@ -2286,13 +2286,13 @@
     "Filter Description": "Filter Deskripsi",
     "How to import this file?": "Bagaimana cara mengimpor file ini?",
     "How to export this file?": "Bagaimana cara mengekspor file ini?",
-    "ezBookkeeping File Format": "Format File ezBookkeeping",
+    "ezBookkeeping File Format": "Format File Genkin",
     "Custom File Format": "Format File Kustom",
     "General Data Exchange Format": "Format Pertukaran Data Umum",
     "General Bank Statement Format": "Format Rekening Koran Bank Umum",
     "Other Bank/Payment App Statement File": "File Rekening Koran Bank/Aplikasi Pembayaran Lainnya",
     "Other Finance App File Format": "Format File Aplikasi Keuangan Lainnya",
-    "ezbookkeeping Data Export File": "File Ekspor Data ezBookkeeping",
+    "ezbookkeeping Data Export File": "File Ekspor Data Genkin",
     "Excel Workbook File": "File Buku Kerja Excel",
     "Excel Workbook File (.xlsx)": "File Buku Kerja Excel (.xlsx)",
     "Excel 97-2003 Workbook File (.xls)": "File Buku Kerja Excel 97-2003 (.xls)",

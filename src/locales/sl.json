@@ -1,7 +1,7 @@
 {
     "global": {
         "app": {
-            "title": "ezBookkeeping"
+            "title": "Genkin"
         }
     },
     "language": {
@@ -182,23 +182,23 @@
             "ruleCount": "{count} rules",
             "accountActivationAndResendValidationEmailTip": "Povezava za aktivacijo računa je bila poslana na vaš e-poštni naslov: {email}. Če e-pošte ne prejmete, ponovno vnesite geslo in kliknite spodnji gumb, da ponovno pošljete potrditveno e-pošto.",
             "resendValidationEmailTip": "Če ne prejmete e-pošte, ponovno vnesite geslo in kliknite spodnji gumb, da ponovno pošljete potrditveno e-pošto na: {email}",
-            "oauth2bindTip": "Prijavljate se v uporabniški račun {userName} z uporabo računa {providerName}. Za potrditev vnesite svoje geslo za ezBookkeeping."
+            "oauth2bindTip": "Prijavljate se v uporabniški račun {userName} z uporabo računa {providerName}. Za potrditev vnesite svoje geslo za Genkin."
         }
     },
     "dataExport": {
-        "defaultExportFilename": "ezBookkeeping_export_data",
-        "exportFilename": "ezBookkeeping_{nickname}_export_data",
-        "defaultExportStatisticsFileName": "ezBookkeeping_statistics_data",
-        "exportStatisticsFileName": "ezBookkeeping_{nickname}_statistics_data",
-        "defaultExportReconciliationStatementsFileName": "ezBookkeeping_reconciliation_statements",
-        "exportReconciliationStatementsFileName": "ezBookkeeping_{nickname}_reconciliation_statements",
-        "defaultInsightsExplorerQueryFileName": "ezBookkeeping_insights_explorer_query",
-        "insightsExplorerQueryFileName": "ezBookkeeping_{nickname}_insights_explorer_query",
-        "defaultImportDataMappingFileName": "ezBookkeeping_import_data_mapping",
-        "defaultImportHandlingScript": "ezBookkeeping_handling_script",
-        "defaultImportReplaceRuleFileName": "ezBookkeeping_import_replace_rule",
-        "defaultImportCheckResultFileName": "ezBookkeeping_import_check_result",
-        "defaultOverviewLayoutFileName": "ezBookkeeping_overview_layout"
+        "defaultExportFilename": "Genkin_export_data",
+        "exportFilename": "Genkin_{nickname}_export_data",
+        "defaultExportStatisticsFileName": "Genkin_statistics_data",
+        "exportStatisticsFileName": "Genkin_{nickname}_statistics_data",
+        "defaultExportReconciliationStatementsFileName": "Genkin_reconciliation_statements",
+        "exportReconciliationStatementsFileName": "Genkin_{nickname}_reconciliation_statements",
+        "defaultInsightsExplorerQueryFileName": "Genkin_insights_explorer_query",
+        "insightsExplorerQueryFileName": "Genkin_{nickname}_insights_explorer_query",
+        "defaultImportDataMappingFileName": "Genkin_import_data_mapping",
+        "defaultImportHandlingScript": "Genkin_handling_script",
+        "defaultImportReplaceRuleFileName": "Genkin_import_replace_rule",
+        "defaultImportCheckResultFileName": "Genkin_import_check_result",
+        "defaultOverviewLayoutFileName": "Genkin_overview_layout"
     },
     "calendar": {
         "Gregorian": "Gregorijanski",
@@ -1824,8 +1824,8 @@
     "Date is too early": "Datum je prezgoden",
     "User Canceled": "Uporabnik je preklical",
     "Unable to load language resources. Please try again.": "Unable to load language resources. Please try again.",
-    "Welcome to ezBookkeeping": "Dobrodošli v ezBookkeeping",
-    "Please log in with your ezBookkeeping account": "Prosimo, prijavite se s svojim računom ezBookkeeping",
+    "Welcome to ezBookkeeping": "Dobrodošli v Genkin",
+    "Please log in with your ezBookkeeping account": "Prosimo, prijavite se s svojim računom Genkin",
     "Unlock Application": "Odkleni aplikacijo",
     "Please enter your PIN code or use WebAuthn to unlock application": "Prosimo, vnesite svojo kodo PIN ali uporabite WebAuthn za odklepanje aplikacije",
     "Please enter your PIN code to unlock application": "Prosimo, vnesite svojo kodo PIN za odklepanje aplikacije",
@@ -2286,13 +2286,13 @@
     "Filter Description": "Opis filtra",
     "How to import this file?": "Kako uvoziti to datoteko?",
     "How to export this file?": "Kako izvoziti to datoteko?",
-    "ezBookkeeping File Format": "ezBookkeeping format datoteke",
+    "ezBookkeeping File Format": "Genkin format datoteke",
     "Custom File Format": "Format datoteke po meri",
     "General Data Exchange Format": "Splošni format za izmenjavo podatkov",
     "General Bank Statement Format": "Splošni format bančnega izpiska",
     "Other Bank/Payment App Statement File": "Izpisek druge banke ali plačilne aplikacije",
     "Other Finance App File Format": "Format datoteke druge finančne aplikacije",
-    "ezbookkeeping Data Export File": "ezbookkeeping datoteka za izvoz podatkov",
+    "ezbookkeeping Data Export File": "Genkin datoteka za izvoz podatkov",
     "Excel Workbook File": "Excelova delovni zvezek",
     "Excel Workbook File (.xlsx)": "Excel Workbook File (.xlsx)",
     "Excel 97-2003 Workbook File (.xls)": "Excel 97-2003 Workbook File (.xls)",

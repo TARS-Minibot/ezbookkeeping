@@ -1,0 +1,40 @@
+// Genkin look (fork addition): Japanese-inspired fonts and colours for the phone app
+
+:root {
+    --ebk-font-display: 'Shippori Mincho B1', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    --ebk-genkin-ai: 43, 76, 111;
+}
+
+:root,
+.ios,
+.md {
+    --f7-font-family: 'Zen Kaku Gothic New', -apple-system, SF Pro Text, SF UI Text, system-ui, Helvetica Neue, Helvetica, Arial, sans-serif;
+}
+
+:root:not(.dark) {
+    --f7-page-bg-color: #f7f4ee;
+    --f7-list-strong-bg-color: #ffffff;
+    --f7-block-strong-bg-color: #ffffff;
+    --f7-bars-bg-color: #ffffff;
+}
+
+:root.dark {
+    --f7-page-bg-color: #141311;
+    --f7-list-strong-bg-color: #1f1e1b;
+    --f7-block-strong-bg-color: #1f1e1b;
+}
+
+.genkin-display,
+.navbar .title,
+.navbar-large .title-large-text {
+    font-family: var(--ebk-font-display);
+    font-weight: 800;
+}
+
+.text-transfer {
+    color: rgb(var(--ebk-genkin-ai)) !important;
+}
+
+:root.dark .text-transfer {
+    color: rgb(111, 147, 184) !important;
+}

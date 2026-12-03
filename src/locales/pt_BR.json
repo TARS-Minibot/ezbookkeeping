@@ -1,7 +1,7 @@
 {
     "global": {
         "app": {
-            "title": "ezBookkeeping"
+            "title": "Genkin"
         }
     },
     "language": {
@@ -182,23 +182,23 @@
             "ruleCount": "{count} regras",
             "accountActivationAndResendValidationEmailTip": "O link de ativação da conta foi enviado para seu endereço de e-mail: {email}. Se você não receber o e-mail, por favor, insira a senha novamente e clique no botão abaixo para reenviar o e-mail de validação.",
             "resendValidationEmailTip": "Se você não receber o e-mail, por favor, insira a senha novamente e clique no botão abaixo para reenviar o e-mail de validação para: {email}",
-            "oauth2bindTip": "Você está fazendo login como {userName} usando {providerName}. Por favor, insira sua senha do ezBookkeeping para verificar."
+            "oauth2bindTip": "Você está fazendo login como {userName} usando {providerName}. Por favor, insira sua senha do Genkin para verificar."
         }
     },
     "dataExport": {
-        "defaultExportFilename": "ezBookkeeping_dados_exportados",
-        "exportFilename": "ezBookkeeping_{nickname}_dados_exportados",
-        "defaultExportStatisticsFileName": "ezBookkeeping_dados_estatisticos",
-        "exportStatisticsFileName": "ezBookkeeping_{nickname}_dados_estatisticos",
-        "defaultExportReconciliationStatementsFileName": "ezBookkeeping_extratos_de_reconciliacao",
-        "exportReconciliationStatementsFileName": "ezBookkeeping_{nickname}_extratos_de_reconciliacao",
-        "defaultInsightsExplorerQueryFileName": "ezBookkeeping_consulta_analise",
-        "insightsExplorerQueryFileName": "ezBookkeeping_{nickname}_consulta_analise",
-        "defaultImportDataMappingFileName": "ezBookkeeping_mapeamento_de_importacao_de_dados",
-        "defaultImportHandlingScript": "ezBookkeeping_script_de_tratamento_importacao",
-        "defaultImportReplaceRuleFileName": "ezBookkeeping_regra_de_substituicao_importacao",
-        "defaultImportCheckResultFileName": "ezBookkeeping_resultado_de_verificacao_importacao",
-        "defaultOverviewLayoutFileName": "ezBookkeeping_layout_resumo"
+        "defaultExportFilename": "Genkin_dados_exportados",
+        "exportFilename": "Genkin_{nickname}_dados_exportados",
+        "defaultExportStatisticsFileName": "Genkin_dados_estatisticos",
+        "exportStatisticsFileName": "Genkin_{nickname}_dados_estatisticos",
+        "defaultExportReconciliationStatementsFileName": "Genkin_extratos_de_reconciliacao",
+        "exportReconciliationStatementsFileName": "Genkin_{nickname}_extratos_de_reconciliacao",
+        "defaultInsightsExplorerQueryFileName": "Genkin_consulta_analise",
+        "insightsExplorerQueryFileName": "Genkin_{nickname}_consulta_analise",
+        "defaultImportDataMappingFileName": "Genkin_mapeamento_de_importacao_de_dados",
+        "defaultImportHandlingScript": "Genkin_script_de_tratamento_importacao",
+        "defaultImportReplaceRuleFileName": "Genkin_regra_de_substituicao_importacao",
+        "defaultImportCheckResultFileName": "Genkin_resultado_de_verificacao_importacao",
+        "defaultOverviewLayoutFileName": "Genkin_layout_resumo"
     },
     "calendar": {
         "Gregorian": "Gregoriano",
@@ -1824,8 +1824,8 @@
     "Date is too early": "A data é muito antiga",
     "User Canceled": "Usuário cancelou",
     "Unable to load language resources. Please try again.": "Não foi possível carregar os arquivos de idioma. Tente novamente.",
-    "Welcome to ezBookkeeping": "Bem-vindo ao ezBookkeeping",
-    "Please log in with your ezBookkeeping account": "Por favor, faça login com sua conta ezBookkeeping",
+    "Welcome to ezBookkeeping": "Bem-vindo ao Genkin",
+    "Please log in with your ezBookkeeping account": "Por favor, faça login com sua conta Genkin",
     "Unlock Application": "Desbloquear Aplicativo",
     "Please enter your PIN code or use WebAuthn to unlock application": "Por favor, digite seu código PIN ou use o WebAuthn para desbloquear o aplicativo",
     "Please enter your PIN code to unlock application": "Por favor, digite seu código PIN para desbloquear o aplicativo",
@@ -2286,13 +2286,13 @@
     "Filter Description": "Descrição do Filtro",
     "How to import this file?": "Como importar este arquivo?",
     "How to export this file?": "Como exportar este arquivo?",
-    "ezBookkeeping File Format": "Formato de Arquivo ezBookkeeping",
+    "ezBookkeeping File Format": "Formato de Arquivo Genkin",
     "Custom File Format": "Formato de Arquivo Personalizado",
     "General Data Exchange Format": "Formato Geral de Troca de Dados",
     "General Bank Statement Format": "Formato Geral de Extrato Bancário",
     "Other Bank/Payment App Statement File": "Arquivo de Extrato de Outro Banco/App de Pagamento",
     "Other Finance App File Format": "Formato de Arquivo de Outro App Financeiro",
-    "ezbookkeeping Data Export File": "Arquivo de Exportação de Dados ezbookkeeping",
+    "ezbookkeeping Data Export File": "Arquivo de Exportação de Dados Genkin",
     "Excel Workbook File": "Arquivo de Pasta de Trabalho do Excel",
     "Excel Workbook File (.xlsx)": "Arquivo de Pasta de Trabalho do Excel (.xlsx)",
     "Excel 97-2003 Workbook File (.xls)": "Arquivo de Pasta de Trabalho do Excel 97-2003 (.xls)",

@@ -157,11 +157,11 @@ export default defineConfig(() => {
                 injectRegister: false,
                 manifestFilename: 'manifest.json',
                 manifest: {
-                    name: 'ezBookkeeping',
-                    short_name: 'ezBookkeeping',
-                    description: 'An open source, powerful, self-hosted personal finance app that is easy to use.',
-                    theme_color: '#C67E48',
-                    background_color: '#F6F7F8',
+                    name: 'Genkin',
+                    short_name: 'Genkin',
+                    description: 'Self hosted by ViTech so your data stays safe',
+                    theme_color: '#B3322A',
+                    background_color: '#F7F4EE',
                     start_url: './',
                     scope: './',
                     display: 'standalone',
@@ -169,12 +169,12 @@ export default defineConfig(() => {
                     prefer_related_applications: false,
                     icons: [
                         {
-                            src: 'img/ezbookkeeping-192.png',
+                            src: 'img/genkin-192.png',
                             sizes: '192x192',
                             type: 'image/png'
                         },
                         {
-                            src: 'img/ezbookkeeping-512.png',
+                            src: 'img/genkin-512.png',
                             sizes: '512x512',
                             type: 'image/png'
                         }

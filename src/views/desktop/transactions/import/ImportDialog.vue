@@ -674,10 +674,13 @@ const supportedImportFileExtensions = computed<string | undefined>(() => {
     return allSupportedImportFileTypesMap.value[fileType.value]?.extensions;
 });
 
+const HIDE_ORIGINAL_PROJECT_LINKS = true;
+
 const exportFileGuideDocumentUrl = computed<string | undefined>(() => {
     const document = allSupportedImportFileTypesMap.value[fileType.value]?.document;
 
-    if (!document) {
+    // Genkin (fork change): the guides live on the original project's website, which the app no longer links to
+    if (!document || HIDE_ORIGINAL_PROJECT_LINKS) {
         return undefined;
     }
 

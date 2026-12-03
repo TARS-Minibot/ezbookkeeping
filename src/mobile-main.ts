@@ -96,6 +96,14 @@ import '@/styles/mobile/font-size-xx-large.scss';
 import '@/styles/mobile/font-size-xxx-large.scss';
 import '@/styles/mobile/font-size-xxxx-large.scss';
 import '@/styles/mobile/amount-color.scss';
+import '@/styles/mobile/genkin.scss';
+// Genkin fonts (fork addition): Latin subsets only; Japanese characters fall back to the system's Japanese fonts
+import '@fontsource/zen-kaku-gothic-new/latin-400.css';
+import '@fontsource/zen-kaku-gothic-new/latin-500.css';
+import '@fontsource/zen-kaku-gothic-new/latin-700.css';
+import '@fontsource/shippori-mincho-b1/latin-700.css';
+import '@fontsource/shippori-mincho-b1/latin-800.css';
+
 
 import App from '@/MobileApp.vue';
 

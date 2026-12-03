@@ -44,10 +44,10 @@ const tokensStore = useTokensStore();
 const exchangeRatesStore = useExchangeRatesStore();
 
 const f7params = ref<Framework7Parameters>({
-    name: 'ezBookkeeping',
+    name: 'Genkin',
     theme: 'ios',
     colors: {
-        primary: '#c67e48'
+        primary: '#b3322a'
     },
     routes: routes,
     darkMode: (() => {

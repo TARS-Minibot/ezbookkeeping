@@ -38,32 +38,10 @@
                                 </v-row>
                                 <v-row no-gutters>
                                     <v-col cols="12" md="2">
-                                        <span class="text-body-large">{{ tt('Official Website') }}</span>
-                                    </v-col>
-                                    <v-col cols="12" md="10" class="mb-6">
-                                        <a class="text-body-large link-no-color" href="https://github.com/mayswind/ezbookkeeping" target="_blank">
-                                            https://github.com/mayswind/ezbookkeeping
-                                        </a>
-                                    </v-col>
-                                </v-row>
-                                <v-row no-gutters>
-                                    <v-col cols="12" md="2">
-                                        <span class="text-body-large">{{ tt('Report Issue') }}</span>
-                                    </v-col>
-                                    <v-col cols="12" md="10" class="mb-6">
-                                        <a class="text-body-large link-no-color" href="https://github.com/mayswind/ezbookkeeping/issues" target="_blank">
-                                            https://github.com/mayswind/ezbookkeeping/issues
-                                        </a>
-                                    </v-col>
-                                </v-row>
-                                <v-row no-gutters>
-                                    <v-col cols="12" md="2">
-                                        <span class="text-body-large">{{ tt('Getting help') }}</span>
+                                        <span class="text-body-large">{{ tt('Made by') }}</span>
                                     </v-col>
                                     <v-col cols="12" md="10">
-                                        <a class="text-body-large link-no-color" href="https://ezbookkeeping.mayswind.net" target="_blank">
-                                            https://ezbookkeeping.mayswind.net
-                                        </a>
+                                        <span class="text-body-large">ViTech</span>
                                     </v-col>
                                 </v-row>
                             </v-card-text>
@@ -105,8 +83,9 @@
                     </v-col>
 
                     <v-col cols="12">
-                        <v-card :title="tt('License')">
-                            <v-card-text class="text-body-medium">
+                        <v-expansion-panels variant="accordion">
+                        <v-expansion-panel :title="tt('License')">
+                            <v-expansion-panel-text class="text-body-medium">
                                 <v-row no-gutters>
                                     <v-col cols="12">
                                         <div class="mt-2">
@@ -187,8 +166,9 @@
                                         </div>
                                     </v-col>
                                 </v-row>
-                            </v-card-text>
-                        </v-card>
+                            </v-expansion-panel-text>
+                        </v-expansion-panel>
+                        </v-expansion-panels>
                     </v-col>
                 </v-row>
             </template>

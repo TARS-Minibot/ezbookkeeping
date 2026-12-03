@@ -1,0 +1,39 @@
+// Genkin look (fork addition): Japanese-inspired fonts and finishing touches for the desktop app
+
+:root {
+    --ebk-font-display: 'Shippori Mincho B1', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    --ebk-genkin-washi: 247, 244, 238;
+    --ebk-genkin-sumi: 28, 27, 25;
+    --ebk-genkin-shu: 179, 50, 42;
+    --ebk-genkin-matcha: 79, 107, 58;
+    --ebk-genkin-ai: 43, 76, 111;
+    --ebk-genkin-rice-line: 228, 222, 211;
+}
+
+.genkin-display,
+.text-headline-large,
+.text-headline-medium,
+.text-headline-small,
+.text-display-small,
+.text-display-medium,
+.text-display-large,
+.app-title {
+    font-family: var(--ebk-font-display) !important;
+    font-weight: 800 !important;
+    letter-spacing: 0 !important;
+}
+
+.v-theme--light {
+    .v-card {
+        border: 1px solid rgb(var(--ebk-genkin-rice-line));
+    }
+}
+
+// transfers use ai indigo, like money in uses matcha and spending uses shu red
+.text-transfer {
+    color: rgb(var(--ebk-genkin-ai)) !important;
+}
+
+.v-theme--dark .text-transfer {
+    color: rgb(111, 147, 184) !important;
+}

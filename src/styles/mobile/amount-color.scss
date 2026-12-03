@@ -1,8 +1,8 @@
 :root {
-    --ebk-amount-color-green: 0, 150, 136;
-    --ebk-amount-color-red: 212, 63, 63;
+    --ebk-amount-color-green: 79, 107, 58; // Genkin matcha
+    --ebk-amount-color-red: 179, 50, 42; // Genkin shu red
     --ebk-amount-color-yellow: 226, 182, 10;
-    --ebk-amount-color-blue: 56, 115, 191;
+    --ebk-amount-color-blue: 43, 76, 111; // Genkin ai indigo
     --ebk-amount-color-black: 65, 57, 53;
     --ebk-amount-color-white: 250, 240, 237;
 }
@@ -101,4 +101,11 @@
     .text-income {
         color: rgb(var(--ebk-amount-color-white)) !important;
     }
+}
+
+// Genkin (fork addition): lighter shades so the amount colours stay readable in dark mode
+:root.dark {
+    --ebk-amount-color-green: 127, 156, 105;
+    --ebk-amount-color-red: 224, 103, 91;
+    --ebk-amount-color-blue: 111, 147, 184;
 }

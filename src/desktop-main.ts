@@ -145,6 +145,14 @@ import TextFieldAutoWidth from '@/directives/desktop/textfieldAutoWidth.ts';
 
 import '@/styles/desktop/index.scss';
 import '@/styles/desktop/amount-color.scss';
+import '@/styles/desktop/genkin.scss';
+// Genkin fonts (fork addition): Latin subsets only; Japanese characters fall back to the system's Japanese fonts
+import '@fontsource/zen-kaku-gothic-new/latin-400.css';
+import '@fontsource/zen-kaku-gothic-new/latin-500.css';
+import '@fontsource/zen-kaku-gothic-new/latin-700.css';
+import '@fontsource/shippori-mincho-b1/latin-700.css';
+import '@fontsource/shippori-mincho-b1/latin-800.css';
+
 
 import App from './DesktopApp.vue';
 
@@ -345,29 +353,29 @@ const vuetify = createVuetify({
             light: {
                 dark: false,
                 colors: {
-                    'primary': '#c67e48',
-                    'primary-darken-1': '#b67443',
+                    'primary': '#b3322a',
+                    'primary-darken-1': '#8e271f',
                     'on-primary': '#ffffff',
-                    'secondary': '#8c8c8c',
-                    'secondary-darken-1': '#595754',
+                    'secondary': '#5e5a53',
+                    'secondary-darken-1': '#3f3c37',
                     'on-secondary': '#ffffff',
-                    'success': '#4cd964',
-                    'success-darken-1': '#40b654',
+                    'success': '#4f6b3a',
+                    'success-darken-1': '#3e5530',
                     'on-success': '#ffffff',
-                    'info': '#2196f3',
-                    'info-darken-1': '#1e85d7',
+                    'info': '#2b4c6f',
+                    'info-darken-1': '#213b57',
                     'on-info': '#ffffff',
                     'warning': '#ff9500',
                     'warning-darken-1': '#de8201',
                     'on-warning': '#ffffff',
-                    'error': '#ff3b30',
-                    'error-darken-1': '#e1342b',
+                    'error': '#c0392b',
+                    'error-darken-1': '#9d2e23',
                     'on-error': '#ffffff',
                     'teal': '#009688',
-                    'background': '#faf8f4',
-                    'on-background': '#413935',
+                    'background': '#f7f4ee',
+                    'on-background': '#1c1b19',
                     'surface': '#fff',
-                    'on-surface': '#413935',
+                    'on-surface': '#1c1b19',
                     'notification-background': '#ffffff',
                     'on-notification-background': '#000',
                     'grey': '#8c8c8c',
@@ -387,7 +395,7 @@ const vuetify = createVuetify({
                 },
                 variables: {
                     'code-color': '#ff8000',
-                    'overlay-scrim-background': '#413935',
+                    'overlay-scrim-background': '#1c1b19',
                     'tooltip-background': '#212121',
                     'tooltip-color': '#ffffff',
                     'overlay-scrim-opacity': 0.2,
@@ -398,14 +406,14 @@ const vuetify = createVuetify({
                     'pressed-opacity': 0.14,
                     'dragged-opacity': 0.1,
                     'disabled-opacity': 0.4,
-                    'border-color': '#413f3b',
+                    'border-color': '#1c1b19',
                     'border-opacity': 0.12,
-                    'table-header-background': '#fdfcf9',
+                    'table-header-background': '#f2eee6',
                     'high-emphasis-opacity': 0.9,
                     'medium-emphasis-opacity': 0.7,
 
                     // shadows
-                    'shadow-key-umbra-color': '#413935',
+                    'shadow-key-umbra-color': '#1c1b19',
                     'shadow-xs-opacity': '0.16',
                     'shadow-sm-opacity': '0.18',
                     'shadow-md-opacity': '0.20',
@@ -416,29 +424,29 @@ const vuetify = createVuetify({
             dark: {
                 dark: true,
                 colors: {
-                    'primary': '#c67e48',
-                    'primary-darken-1': '#b67443',
+                    'primary': '#d0574d',
+                    'primary-darken-1': '#b3322a',
                     'on-primary': '#ffffff',
                     'secondary': '#9d9b99',
                     'secondary-darken-1': '#3e3d3c',
                     'on-secondary': '#fff',
-                    'success': '#4cd964',
+                    'success': '#7f9c69',
                     'success-darken-1': '#40b654',
                     'on-success': '#ffffff',
-                    'info': '#2196f3',
+                    'info': '#6f93b8',
                     'info-darken-1': '#1e85d7',
                     'on-info': '#ffffff',
                     'warning': '#ff9500',
                     'warning-darken-1': '#de8201',
                     'on-warning': '#ffffff',
-                    'error': '#ff3b30',
+                    'error': '#e0675b',
                     'error-darken-1': '#e1342b',
                     'on-error': '#ffffff',
                     'teal': '#009688',
-                    'background': '#060504',
-                    'on-background': '#fcf0e3',
-                    'surface': '#1a1a1a',
-                    'on-surface': '#fcf0e3',
+                    'background': '#141311',
+                    'on-background': '#f2eee6',
+                    'surface': '#1f1e1b',
+                    'on-surface': '#f2eee6',
                     'notification-background': '#2e2e2e',
                     'on-notification-background': '#fff',
                     'grey': '#4d4c4b',
