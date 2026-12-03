@@ -38,3 +38,87 @@
 :root.dark .text-transfer {
     color: rgb(111, 147, 184) !important;
 }
+
+// Rice-paper lines and rounded cards
+:root {
+    --genkin-line-color: #e4ded3;
+    --genkin-row-line-color: #efeae1;
+    --f7-list-inset-border-radius: 16px;
+    --f7-card-border-radius: 16px;
+}
+
+:root.dark {
+    --genkin-line-color: #34312c;
+    --genkin-row-line-color: #2a2824;
+}
+
+.list.inset.list-strong > ul,
+.list.inset.list-strong > .list-group > ul {
+    box-shadow: inset 0 0 0 1px var(--genkin-line-color);
+}
+
+// Home screen sections (upcoming instalments, recent)
+.genkin-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 var(--f7-block-inset-side-margin, 16px) 16px;
+}
+
+.genkin-section__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 2px;
+}
+
+.genkin-section__title {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.genkin-section__more.link {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.genkin-card {
+    padding: 2px 14px;
+    border-radius: 16px;
+    background: var(--f7-list-strong-bg-color);
+    border: 1px solid var(--genkin-line-color);
+}
+
+.genkin-card__empty {
+    padding: 14px 0;
+    font-size: 14px;
+    opacity: 0.7;
+}
+
+// Recent transactions on the home screen: section title above a rounded card
+.genkin-section__header.genkin-section__header--list {
+    margin: 0 calc(var(--f7-list-inset-side-margin, 16px) + 2px) 8px;
+    padding: 0;
+}
+
+.transaction-info-list .transaction-amount {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+// Transaction lists: day numbers in the display font
+.transaction-info-list .transaction-date .transaction-day {
+    font-family: var(--ebk-font-display);
+    font-weight: 800;
+    font-size: calc(var(--ebk-transaction-day-font-size) + 4px);
+}
+
+.transaction-info-list .transaction-date .transaction-day-of-week {
+    opacity: 0.7;
+}
+
+.combination-list-header.transaction-amount-list .item-title > small:first-child {
+    font-family: var(--ebk-font-display);
+    font-weight: 800;
+    font-size: 15px;
+}

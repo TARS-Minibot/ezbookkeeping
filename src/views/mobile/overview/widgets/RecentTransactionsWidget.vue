@@ -1,9 +1,11 @@
 <template>
+    <!-- Genkin (fork addition): the title sits above the card, with a link to all transactions -->
+    <div class="genkin-section__header genkin-section__header--list" v-if="showTitle">
+        <span class="genkin-section__title">{{ title || tt('Recent Transactions') }}</span>
+        <f7-link class="genkin-section__more" href="/transaction/list">{{ tt('See all') }}</f7-link>
+    </div>
     <f7-list strong inset dividers class="overview-widget-list transaction-info-list no-margin-top margin-bottom"
              :class="{ 'skeleton-text': loading }" :media-list="loading || !!transactions.length">
-        <f7-list-item group-title v-if="showTitle">
-            <small>{{ title || tt('Recent Transactions') }}</small>
-        </f7-list-item>
 
         <template v-if="loading && !transactions.length">
             <f7-list-item link="#" chevron-center class="transaction-info" :key="idx" v-for="idx in itemCount">

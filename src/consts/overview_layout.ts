@@ -1270,10 +1270,50 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
             darkBackgroundColor: DEFAULT_MOBILE_ADD_TRANSACTION_BUTTON_BACKGROUND_COLOR
         },
         dataRequirements: []
+    },
+    // Genkin widgets (fork addition)
+    [OverviewWidgetType.GenkinSpendingHero]: {
+        type: OverviewWidgetType.GenkinSpendingHero,
+        name: 'Spending This Pay Cycle',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING
+        ],
+        defaultSettings: {},
+        dataRequirements: [
+            OverviewWidgetDataRequirement.TransactionOverviewLast2Months
+        ]
+    },
+    [OverviewWidgetType.GenkinBalanceTiles]: {
+        type: OverviewWidgetType.GenkinBalanceTiles,
+        name: 'Net Assets and Still Owed',
+        supportsSettings: [],
+        defaultSettings: {},
+        dataRequirements: [
+            OverviewWidgetDataRequirement.Accounts
+        ]
+    },
+    [OverviewWidgetType.UpcomingInstalments]: {
+        type: OverviewWidgetType.UpcomingInstalments,
+        name: 'Upcoming Instalments',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING,
+            {
+                settingType: 'itemCountSelect',
+                settingName: 'itemCount',
+                displayName: 'Item Count',
+                itemCountValues: [1, 2, 3, 4, 5, 6]
+            }
+        ],
+        defaultSettings: {
+            itemCount: 2
+        },
+        dataRequirements: [
+            OverviewWidgetDataRequirement.Accounts
+        ]
     }
 };
 
-export const DEFAULT_MOBILE_OVERVIEW_LAYOUT: MobileOverviewLayout = {
+export const ORIGINAL_DEFAULT_MOBILE_OVERVIEW_LAYOUT: MobileOverviewLayout = {
     widgets: [
         {
             id: 'default-current-month-overview',
@@ -1310,5 +1350,19 @@ export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
         { id: 'genkin-upcoming-instalments', type: OverviewWidgetType.UpcomingInstalments, x: 4, y: 4, w: 4, h: 5, settings: genkinWidgetSettings(OverviewWidgetType.UpcomingInstalments) },
         { id: 'genkin-account-balance-list', type: OverviewWidgetType.AccountBalanceList, x: 8, y: 4, w: 4, h: 5, settings: genkinWidgetSettings(OverviewWidgetType.AccountBalanceList, { itemCount: 5 }) },
         { id: 'genkin-recent-transactions', type: OverviewWidgetType.RecentTransactions, x: 0, y: 9, w: 12, h: 5, settings: genkinWidgetSettings(OverviewWidgetType.RecentTransactions, { itemCount: 6 }) }
+    ]
+};
+
+function genkinMobileWidgetSettings(type: OverviewWidgetType, overrides: Record<string, OverviewWidgetSettingValue> = {}): Record<string, OverviewWidgetSettingValue> {
+    return { ...(MOBILE_OVERVIEW_WIDGET_DEFINITIONS[type]?.defaultSettings ?? {}), ...overrides };
+}
+
+// Genkin (fork addition): the default phone home screen, following the Genkin mockups
+export const DEFAULT_MOBILE_OVERVIEW_LAYOUT: MobileOverviewLayout = {
+    widgets: [
+        { id: 'genkin-spending-hero', type: OverviewWidgetType.GenkinSpendingHero, settings: genkinMobileWidgetSettings(OverviewWidgetType.GenkinSpendingHero) },
+        { id: 'genkin-balance-tiles', type: OverviewWidgetType.GenkinBalanceTiles, settings: genkinMobileWidgetSettings(OverviewWidgetType.GenkinBalanceTiles) },
+        { id: 'genkin-upcoming-instalments', type: OverviewWidgetType.UpcomingInstalments, settings: genkinMobileWidgetSettings(OverviewWidgetType.UpcomingInstalments) },
+        { id: 'genkin-recent-transactions', type: OverviewWidgetType.RecentTransactions, settings: genkinMobileWidgetSettings(OverviewWidgetType.RecentTransactions, { showTitle: true }) }
     ]
 };

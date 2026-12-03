@@ -1,12 +1,27 @@
 <template>
-    <f7-page ptr @ptr:refresh="reload" @page:afterin="onPageAfterIn">
-        <f7-navbar>
-            <f7-nav-title :title="tt('global.app.title')"></f7-nav-title>
+    <f7-page class="genkin-home-page" ptr @ptr:refresh="reload" @page:afterin="onPageAfterIn">
+        <f7-navbar class="genkin-home-navbar" :outline="false">
+            <f7-nav-left>
+                <div class="genkin-home-brand">
+                    <img alt="" aria-hidden="true" :src="APPLICATION_LOGO_PATH" />
+                    <span class="genkin-display">{{ tt('global.app.title') }}</span>
+                </div>
+            </f7-nav-left>
+            <f7-nav-right>
+                <f7-link icon-only class="genkin-home-round-button"
+                         :aria-label="showAmountInHomePage ? tt('Hide Amount') : tt('Show Amount')"
+                         @click="showAmountInHomePage = !showAmountInHomePage">
+                    <f7-icon :f7="showAmountInHomePage ? 'eye_slash' : 'eye'"></f7-icon>
+                </f7-link>
+                <f7-link icon-only class="genkin-home-round-button" href="/settings" :aria-label="tt('Settings')">
+                    <f7-icon f7="gear_alt"></f7-icon>
+                </f7-link>
+            </f7-nav-right>
         </f7-navbar>
 
         <overview-dashboard :layout="layout" :loading="loading" @navigate="onNavigate" />
 
-        <f7-toolbar tabbar icons bottom class="main-tabbar">
+        <f7-toolbar tabbar icons bottom class="main-tabbar genkin-tabbar">
             <f7-link class="link" href="/transaction/list" :aria-label="tt('Details')">
                 <f7-icon f7="square_list" aria-hidden="true"></f7-icon>
                 <span class="tabbar-label">{{ tt('Details') }}</span>
@@ -16,19 +31,19 @@
                 <span class="tabbar-label">{{ tt('Accounts') }}</span>
             </f7-link>
             <!-- "homepage-add-button" must have the "dragenabled" class, otherwise the popover disappears immediately after the second long press -->
-            <f7-link id="homepage-add-button" class="link dragenabled"
+            <f7-link id="homepage-add-button" class="link dragenabled genkin-add-button"
                      href="/transaction/add"
                      :aria-label="tt('Add Transaction')"
                      @taphold="openTransactionTemplatePopover">
-                <f7-icon f7="plus_square" class="ebk-tarbar-big-icon" aria-hidden="true"></f7-icon>
+                <f7-icon f7="plus" aria-hidden="true"></f7-icon>
+            </f7-link>
+            <f7-link class="link" href="/transaction/instalments" :aria-label="tt('Instalments')">
+                <f7-icon f7="calendar" aria-hidden="true"></f7-icon>
+                <span class="tabbar-label">{{ tt('Instalments') }}</span>
             </f7-link>
             <f7-link class="link" href="/statistic/transaction" :aria-label="tt('Statistics')">
                 <f7-icon f7="chart_pie" aria-hidden="true"></f7-icon>
                 <span class="tabbar-label">{{ tt('Statistics') }}</span>
-            </f7-link>
-            <f7-link class="link" href="/settings" :aria-label="tt('Settings')">
-                <f7-icon f7="gear_alt" aria-hidden="true"></f7-icon>
-                <span class="tabbar-label">{{ tt('Settings') }}</span>
             </f7-link>
         </f7-toolbar>
 
@@ -91,6 +106,8 @@ import {
 } from '@/core/overview_layout.ts';
 import { MOBILE_OVERVIEW_WIDGET_DEFINITIONS, DEFAULT_MOBILE_OVERVIEW_LAYOUT } from '@/consts/overview_layout.ts';
 
+import { APPLICATION_LOGO_PATH } from '@/consts/asset.ts';
+
 import { TransactionTemplate } from '@/models/transaction_template.ts';
 
 import { isFunction } from '@/lib/common.ts';
@@ -132,6 +149,11 @@ const aiImageRecognitionSheet = useTemplateRef<AIImageRecognitionSheetType>('aiI
 const loading = ref<boolean>(true);
 const showTransactionTemplatePopover = ref<boolean>(false);
 const showAIReceiptImageRecognitionSheet = ref<boolean>(false);
+
+const showAmountInHomePage = computed<boolean>({
+    get: () => settingsStore.appSettings.showAmountInHomePage,
+    set: (value) => settingsStore.setShowAmountInHomePage(value)
+});
 
 const allNormalTransactionTemplates = computed<TransactionTemplate[]>(() => transactionTemplatesStore.allVisibleNormalTemplates);
 
@@ -420,6 +442,91 @@ init();
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* Genkin (fork addition): phone home header and bottom bar */
+.genkin-home-navbar .navbar-bg {
+    background: var(--f7-page-bg-color);
+}
+
+.genkin-home-navbar .left,
+.genkin-home-navbar .right {
+    background: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.page.genkin-home-page {
+    --f7-toolbar-height: 64px;
+}
+
+.genkin-home-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-inline-start: 2px;
+}
+
+.genkin-home-brand > img {
+    width: 32px;
+    height: 32px;
+}
+
+.genkin-home-brand > span {
+    font-size: 22px;
+}
+
+.genkin-home-navbar .genkin-home-round-button.link {
+    width: 40px;
+    height: 40px;
+    margin-inline-start: 8px;
+    border-radius: 20px;
+    border: 1px solid var(--genkin-line-color, #e4ded3);
+    background: var(--f7-list-strong-bg-color, #ffffff);
+    color: var(--f7-text-color);
+    justify-content: center;
+}
+
+.genkin-home-navbar .genkin-home-round-button.link i {
+    font-size: 20px;
+}
+
+.tabbar.genkin-tabbar {
+    --f7-tabbar-link-inactive-color: #5e5a53;
+    background: var(--f7-list-strong-bg-color, #ffffff);
+    border-top: 1px solid var(--genkin-line-color, #e4ded3);
+    overflow: visible;
+}
+
+.dark .tabbar.genkin-tabbar {
+    --f7-tabbar-link-inactive-color: #a8a196;
+}
+
+.tabbar.genkin-tabbar .toolbar-inner {
+    overflow: visible;
+}
+
+.tabbar.genkin-tabbar .link .tabbar-label {
+    font-size: 11px;
+}
+
+.tabbar.genkin-tabbar .link.genkin-add-button {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 56px;
+    margin: 0 6px;
+    border-radius: 18px;
+    background: var(--f7-theme-color);
+    color: #ffffff;
+    transform: translateY(-10px);
+    box-shadow: 0 6px 16px rgba(var(--ebk-primary-color), 0.32);
+}
+
+.tabbar.genkin-tabbar .link.genkin-add-button i {
+    font-size: 26px;
+    font-weight: 700;
+    color: #ffffff;
 }
 
 .tabbar.main-tabbar .link i + span.tabbar-label {

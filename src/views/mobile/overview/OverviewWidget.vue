@@ -68,6 +68,16 @@
                                    :light-background-color="widget.settings['lightBackgroundColor'] as ColorValue"
                                    :dark-background-color="widget.settings['darkBackgroundColor'] as ColorValue"
                                    v-else-if="widget.type === OverviewWidgetType.AddTransactionButton" />
+
+    <genkin-spending-hero-widget :loading="loading" :title="widgetTitle"
+                                 v-else-if="widget.type === OverviewWidgetType.GenkinSpendingHero" />
+
+    <genkin-balance-tiles-widget :loading="loading"
+                                 v-else-if="widget.type === OverviewWidgetType.GenkinBalanceTiles" />
+
+    <upcoming-instalments-widget :loading="loading" :title="widgetTitle"
+                                 :item-count="widget.settings['itemCount'] as number"
+                                 v-else-if="widget.type === OverviewWidgetType.UpcomingInstalments" />
 </template>
 
 <script setup lang="ts">
@@ -84,6 +94,9 @@ import ExpenseCategoryRankingWidget from './widgets/ExpenseCategoryRankingWidget
 import RecentTransactionsWidget from './widgets/RecentTransactionsWidget.vue';
 import TransactionCalendarWidget from './widgets/TransactionCalendarWidget.vue';
 import AddTransactionButtonWidget from './widgets/AddTransactionButtonWidget.vue';
+import GenkinSpendingHeroWidget from './widgets/GenkinSpendingHeroWidget.vue';
+import GenkinBalanceTilesWidget from './widgets/GenkinBalanceTilesWidget.vue';
+import UpcomingInstalmentsWidget from './widgets/UpcomingInstalmentsWidget.vue';
 
 import type { ColorValue } from '@/core/color.ts';
 import {
