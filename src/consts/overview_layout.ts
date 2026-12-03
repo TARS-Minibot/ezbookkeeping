@@ -657,10 +657,49 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
         dataRequirements: [
             OverviewWidgetDataRequirement.DailyTransactionAmounts
         ]
+    },
+    // Genkin widgets (fork addition)
+    [OverviewWidgetType.GenkinSpendingHero]: {
+        type: OverviewWidgetType.GenkinSpendingHero,
+        name: 'Spending This Pay Cycle',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING
+        ],
+        defaultSettings: {},
+        defaultWidth: 8,
+        defaultHeight: 4,
+        minWidth: 4,
+        minHeight: 3,
+        dataRequirements: [
+            OverviewWidgetDataRequirement.TransactionOverviewLast2Months
+        ]
+    },
+    [OverviewWidgetType.UpcomingInstalments]: {
+        type: OverviewWidgetType.UpcomingInstalments,
+        name: 'Upcoming Instalments',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING,
+            {
+                settingType: 'itemCountSelect',
+                settingName: 'itemCount',
+                displayName: 'Item Count',
+                itemCountValues: [3, 4, 5, 6, 7, 8]
+            }
+        ],
+        defaultSettings: {
+            itemCount: 4
+        },
+        defaultWidth: 4,
+        defaultHeight: 5,
+        minWidth: 3,
+        minHeight: 3,
+        dataRequirements: [
+            OverviewWidgetDataRequirement.Accounts
+        ]
     }
 };
 
-export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
+export const ORIGINAL_DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
     widgets: [
         {
             id: 'default-current-month-overview',
@@ -1255,5 +1294,21 @@ export const DEFAULT_MOBILE_OVERVIEW_LAYOUT: MobileOverviewLayout = {
                 ]
             }
         }
+    ]
+};
+
+function genkinWidgetSettings(type: OverviewWidgetType, overrides: Record<string, OverviewWidgetSettingValue> = {}): Record<string, OverviewWidgetSettingValue> {
+    return { ...(DESKTOP_OVERVIEW_WIDGET_DEFINITIONS[type]?.defaultSettings ?? {}), ...overrides };
+}
+
+// Genkin (fork addition): the default desktop overview, following the Genkin mockups
+export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
+    widgets: [
+        { id: 'genkin-spending-hero', type: OverviewWidgetType.GenkinSpendingHero, x: 0, y: 0, w: 8, h: 4, settings: genkinWidgetSettings(OverviewWidgetType.GenkinSpendingHero) },
+        { id: 'genkin-asset-summary', type: OverviewWidgetType.AssetSummary, x: 8, y: 0, w: 4, h: 4, settings: genkinWidgetSettings(OverviewWidgetType.AssetSummary) },
+        { id: 'genkin-expense-category-ranking', type: OverviewWidgetType.ExpenseCategoryRanking, x: 0, y: 4, w: 4, h: 5, settings: genkinWidgetSettings(OverviewWidgetType.ExpenseCategoryRanking, { itemCount: 5 }) },
+        { id: 'genkin-upcoming-instalments', type: OverviewWidgetType.UpcomingInstalments, x: 4, y: 4, w: 4, h: 5, settings: genkinWidgetSettings(OverviewWidgetType.UpcomingInstalments) },
+        { id: 'genkin-account-balance-list', type: OverviewWidgetType.AccountBalanceList, x: 8, y: 4, w: 4, h: 5, settings: genkinWidgetSettings(OverviewWidgetType.AccountBalanceList, { itemCount: 5 }) },
+        { id: 'genkin-recent-transactions', type: OverviewWidgetType.RecentTransactions, x: 0, y: 9, w: 12, h: 5, settings: genkinWidgetSettings(OverviewWidgetType.RecentTransactions, { itemCount: 6 }) }
     ]
 };

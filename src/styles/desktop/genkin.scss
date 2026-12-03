@@ -37,3 +37,50 @@
 .v-theme--dark .text-transfer {
     color: rgb(111, 147, 184) !important;
 }
+
+// Overview dashboard: calm paper cards with rice-paper borders and Shippori Mincho titles
+.overview-widget {
+    border-radius: 20px !important;
+    background: rgb(var(--v-theme-surface)) !important;
+    border: 1px solid rgb(var(--ebk-genkin-rice-line)) !important;
+    box-shadow: none !important;
+
+    .overview-widget__title {
+        font-family: var(--ebk-font-display);
+        font-weight: 800;
+        font-size: 17px;
+        letter-spacing: 0;
+    }
+}
+
+.v-theme--dark .overview-widget {
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+// Asset summary: when the card is narrow (as in the Genkin layout), list the three totals in rows
+@container overview-widget (max-width: 560px) {
+    .asset-summary-widget {
+        .asset-summary-widget__metrics {
+            grid-template-columns: minmax(0, 1fr);
+            margin-top: 8px !important;
+        }
+
+        .asset-summary-widget__metric {
+            flex-direction: row;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 0;
+
+            + .asset-summary-widget__metric {
+                border-inline-start: 0;
+                border-block-start: 1px solid rgba(var(--ebk-border), 0.07);
+                padding-left: 0;
+            }
+
+            .v-avatar {
+                width: 34px !important;
+                height: 34px !important;
+            }
+        }
+    }
+}

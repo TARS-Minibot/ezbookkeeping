@@ -14,7 +14,10 @@ export enum OverviewWidgetType {
     RecentTransactions = 'recent-transactions',
     TransactionCalendar = 'transaction-calendar',
     TransactionCalendarHeatmap = 'transaction-calendar-heatmap',
-    AddTransactionButton = 'add-transaction-button'
+    AddTransactionButton = 'add-transaction-button',
+    // Genkin widgets (fork addition)
+    GenkinSpendingHero = 'genkin-spending-hero',
+    UpcomingInstalments = 'upcoming-instalments'
 }
 
 export enum OverviewWidgetDataRequirement {
