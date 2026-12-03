@@ -84,3 +84,58 @@
         }
     }
 }
+
+// Top menu: icons with words on wide screens, icons only on narrow ones
+.top-navigation-button.v-btn {
+    width: auto !important;
+    min-width: 40px !important;
+    padding: 0 12px !important;
+    border-radius: 10px;
+
+    .top-navigation-label {
+        margin-inline-start: 8px;
+        font-size: 15px;
+        font-weight: 500;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    &.v-btn--active .top-navigation-label {
+        font-weight: 700;
+    }
+}
+
+@media (max-width: 1279px) {
+    .top-navigation-button.v-btn {
+        width: 40px !important;
+        padding: 0 !important;
+
+        .top-navigation-label {
+            display: none;
+        }
+    }
+}
+
+// Transaction list: washi day bands with Shippori dates, roomier rows, bold amounts
+.transaction-table {
+    .transaction-list-row-date > td {
+        background: #f2eee6 !important;
+        font-family: var(--ebk-font-display);
+        font-weight: 800 !important;
+        font-size: 14px !important;
+        letter-spacing: 0;
+    }
+
+    .transaction-table-row-data > td {
+        height: 56px !important;
+    }
+
+    .transaction-table-column-amount {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.v-theme--dark .transaction-table .transaction-list-row-date > td {
+    background: rgba(255, 255, 255, 0.05) !important;
+}

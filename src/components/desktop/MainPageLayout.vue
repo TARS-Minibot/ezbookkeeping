@@ -36,10 +36,11 @@
                             <slot name="top-toolbar">
                                 <router-link to="/" :aria-current="isTopNavigationActive('/') ? 'page' : undefined">
                                     <v-btn class="top-navigation-button" density="comfortable" variant="text"
-                                           :aria-label="tt('Overview')" :icon="true"
+                                           :aria-label="tt('Overview')" :icon="false"
                                            :active="isTopNavigationActive('/')"
                                            :color="isTopNavigationActive('/') ? 'primary' : 'default'">
                                         <v-icon :icon="isTopNavigationActive('/') ? mdiHome : mdiHomeOutline" size="24" />
+                                        <span class="top-navigation-label">{{ tt('Overview') }}</span>
                                         <v-tooltip activator="parent">{{ tt('Overview') }}</v-tooltip>
                                     </v-btn>
                                 </router-link>
@@ -47,10 +48,11 @@
                                 <router-link :to="transactionListDefaultUrl"
                                              :aria-current="isTopNavigationActive('/transaction/list') ? 'page' : undefined">
                                     <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
-                                           :aria-label="tt('Transaction Details')" :icon="true"
+                                           :aria-label="tt('Transaction Details')" :icon="false"
                                            :active="isTopNavigationActive('/transaction/list')"
                                            :color="isTopNavigationActive('/transaction/list') ? 'primary' : 'default'">
                                         <v-icon :icon="isTopNavigationActive('/transaction/list') ? mdiListBox : mdiListBoxOutline" size="24" />
+                                        <span class="top-navigation-label">{{ tt('Transactions') }}</span>
                                         <v-tooltip activator="parent">{{ tt('Transaction Details') }}</v-tooltip>
                                     </v-btn>
                                 </router-link>
@@ -58,10 +60,11 @@
                                 <router-link to="/transaction/instalments"
                                              :aria-current="isTopNavigationActive('/transaction/instalments') ? 'page' : undefined">
                                     <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
-                                           :aria-label="tt('Upcoming Instalments')" :icon="true"
+                                           :aria-label="tt('Upcoming Instalments')" :icon="false"
                                            :active="isTopNavigationActive('/transaction/instalments')"
                                            :color="isTopNavigationActive('/transaction/instalments') ? 'primary' : 'default'">
                                         <v-icon :icon="isTopNavigationActive('/transaction/instalments') ? mdiCalendarClock : mdiCalendarClockOutline" size="24" />
+                                        <span class="top-navigation-label">{{ tt('Instalments') }}</span>
                                         <v-tooltip activator="parent">{{ tt('Upcoming Instalments') }}</v-tooltip>
                                     </v-btn>
                                 </router-link>
@@ -69,10 +72,11 @@
                                 <router-link to="/statistics/transaction"
                                              :aria-current="isTopNavigationActive('/statistics/transaction') ? 'page' : undefined">
                                     <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
-                                           :aria-label="tt('Statistics & Analysis')" :icon="true"
+                                           :aria-label="tt('Statistics & Analysis')" :icon="false"
                                            :active="isTopNavigationActive('/statistics/transaction')"
                                            :color="isTopNavigationActive('/statistics/transaction') ? 'primary' : 'default'">
                                         <v-icon :icon="isTopNavigationActive('/statistics/transaction') ? mdiChartPie : mdiChartPieOutline" size="24" />
+                                        <span class="top-navigation-label">{{ tt('Statistics') }}</span>
                                         <v-tooltip activator="parent">{{ tt('Statistics & Analysis') }}</v-tooltip>
                                     </v-btn>
                                 </router-link>
@@ -80,10 +84,11 @@
                                 <router-link to="/insights/explorer"
                                              :aria-current="isTopNavigationActive('/insights/explorer') ? 'page' : undefined">
                                     <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
-                                           :aria-label="tt('Insights Explorer')" :icon="true"
+                                           :aria-label="tt('Insights Explorer')" :icon="false"
                                            :active="isTopNavigationActive('/insights/explorer')"
                                            :color="isTopNavigationActive('/insights/explorer') ? 'primary' : 'default'">
                                         <v-icon :icon="isTopNavigationActive('/insights/explorer') ? mdiCompass : mdiCompassOutline" size="24" />
+                                        <span class="top-navigation-label">{{ tt('Insights') }}</span>
                                         <v-tooltip activator="parent">{{ tt('Insights Explorer') }}</v-tooltip>
                                     </v-btn>
                                 </router-link>
@@ -91,10 +96,11 @@
                                 <router-link to="/account/list"
                                              :aria-current="isTopNavigationActive('/account/list') ? 'page' : undefined">
                                     <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
-                                           :aria-label="tt('Accounts')" :icon="true"
+                                           :aria-label="tt('Accounts')" :icon="false"
                                            :active="isTopNavigationActive('/account/list')"
                                            :color="isTopNavigationActive('/account/list') ? 'primary' : 'default'">
                                         <v-icon :icon="isTopNavigationActive('/account/list') ? mdiCreditCard : mdiCreditCardOutline" size="24" />
+                                        <span class="top-navigation-label">{{ tt('Accounts') }}</span>
                                         <v-tooltip activator="parent">{{ tt('Accounts') }}</v-tooltip>
                                     </v-btn>
                                 </router-link>

@@ -595,7 +595,7 @@
                                             </span>
                                         </div>
                                     </td>
-                                    <td class="transaction-table-column-amount" :class="{ 'text-expense': transaction.type === TransactionType.Expense, 'text-income': transaction.type === TransactionType.Income }">
+                                    <td class="transaction-table-column-amount" :class="{ 'text-transfer': transaction.type === TransactionType.Transfer, 'text-expense': transaction.type === TransactionType.Expense, 'text-income': transaction.type === TransactionType.Income }">
                                         <div v-if="transaction.sourceAccount">
                                             <span>{{ getDisplayAmount(transaction) }}</span>
                                             <v-tooltip activator="parent" v-if="!transaction.hideAmount && getDisplayAmountCurrency(transaction) !== userDefaultCurrency">

@@ -155,6 +155,8 @@ function getAmountClass(transaction: TransactionInfoResponse): string {
         return 'text-income';
     } else if (transaction.type === TransactionType.Expense) {
         return 'text-expense';
+    } else if (transaction.type === TransactionType.Transfer) {
+        return 'text-transfer'; // Genkin: transfers in ai indigo
     } else {
         return '';
     }

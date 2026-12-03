@@ -46,7 +46,7 @@
                     </template>
                     <template #item.type="{ item }">
                         <v-chip label variant="outlined" size="x-small"
-                                :class="{ 'text-income' : item.type === TransactionType.Income, 'text-expense': item.type === TransactionType.Expense }"
+                                :class="{ 'text-transfer': item.type === TransactionType.Transfer, 'text-income' : item.type === TransactionType.Income, 'text-expense': item.type === TransactionType.Expense }"
                                 :color="getTransactionTypeColor(item)">{{ getDisplayTransactionType(item) }}</v-chip>
                     </template>
                     <template #item.secondaryCategoryName="{ item }">
@@ -65,7 +65,7 @@
                         </div>
                     </template>
                     <template #item.sourceAmount="{ item }">
-                        <span :class="{ 'text-expense': item.type === TransactionType.Expense, 'text-income': item.type === TransactionType.Income }">{{ getDisplaySourceAmount(item) }}</span>
+                        <span :class="{ 'text-transfer': item.type === TransactionType.Transfer, 'text-expense': item.type === TransactionType.Expense, 'text-income': item.type === TransactionType.Income }">{{ getDisplaySourceAmount(item) }}</span>
                         <v-icon class="icon-with-direction mx-1" size="13" :icon="mdiArrowRight" v-if="item.type === TransactionType.Transfer && item.sourceAccount?.id !== item.destinationAccount?.id && getDisplaySourceAmount(item) !== getDisplayDestinationAmount(item)"></v-icon>
                         <span v-if="item.type === TransactionType.Transfer && item.sourceAccount?.id !== item.destinationAccount?.id && getDisplaySourceAmount(item) !== getDisplayDestinationAmount(item)">{{ getDisplayDestinationAmount(item) }}</span>
                         <v-tooltip activator="parent" v-if="!item.hideAmount && ((item.type !== TransactionType.Transfer && item.sourceAccount?.currency !== defaultCurrency) || (item.type === TransactionType.Transfer && item.sourceAccount?.currency !== defaultCurrency && item.destinationAccount?.currency !== defaultCurrency))">
