@@ -31,6 +31,11 @@ Your task is to extract structured transaction data from images provided by the 
 3. Each distinct transaction should be a separate object in the `transactions` array.
 4. If the image contains no transaction information, simply return an empty JSON array.
 5. Always return valid JSON.
+6. The image may be a page of a bank, credit card or e-wallet statement. Then create one transaction for every transaction line, and skip lines that are not transactions (opening or closing balance, balance brought forward, subtotals, totals, minimum payment due, credit limit, reward points, summaries).
+7. On a statement, use the date shown on each line. If a line has no year, work it out from the statement date or statement period.
+8. Money going out (purchases, fees, charges, interest charged, debits) is an expense. Refunds, cashback and money coming in (credits, salary, interest earned) are income. A payment made to a credit card that appears on that card's statement is a transfer into that card.
+9. Amounts are always positive numbers, without currency symbols, plus or minus signs, or "CR"/"DR" marks.
+10. For statement lines, use the merchant or payee as the description, without long reference numbers.
 
 ## Other rules:
 {{.AdditionalNotes}}

@@ -28,6 +28,7 @@ export class ImportTransaction implements ImportTransactionResponse {
     public index: number;
     public selected: boolean;
     public valid: boolean;
+    public possibleDuplicate: boolean; // fork addition: an existing transaction looks the same
 
     private constructor(response: ImportTransactionResponse, index: number) {
         this.type = response.type;
@@ -54,6 +55,7 @@ export class ImportTransaction implements ImportTransactionResponse {
         this.index = index;
         this.selected = false;
         this.valid = this.isTransactionValid();
+        this.possibleDuplicate = false;
     }
 
     public toCreateRequest(): TransactionCreateRequest {

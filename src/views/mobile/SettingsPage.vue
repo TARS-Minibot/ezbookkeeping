@@ -10,6 +10,7 @@
             <f7-list-item :title="tt('Transaction Templates')" link="/template/list"></f7-list-item>
             <f7-list-item :title="tt('Scheduled Transactions')" link="/schedule/list" v-if="isUserScheduledTransactionEnabled()"></f7-list-item>
             <f7-list-item :title="tt('Upcoming Instalments')" link="/transaction/instalments"></f7-list-item>
+            <f7-list-item :title="tt('Scan Receipts & Statements')" link="/transaction/scan" v-if="isDataImportingEnabled()"></f7-list-item>
             <f7-list-item :title="tt('Data Management')" link="/user/data/management"></f7-list-item>
             <f7-list-item :title="tt('Two-Factor Authentication')" link="/user/2fa"></f7-list-item>
             <f7-list-item :title="tt('Device & Sessions')" link="/user/sessions"></f7-list-item>
@@ -115,7 +116,7 @@ import { useExchangeRatesStore } from '@/stores/exchangeRates.ts';
 import { findNameByValue } from '@/lib/common.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
 import { getClientDisplayVersion, getDesktopVersionPath } from '@/lib/version.ts';
-import { isUserScheduledTransactionEnabled } from '@/lib/server_settings.ts';
+import { isUserScheduledTransactionEnabled, isDataImportingEnabled } from '@/lib/server_settings.ts';
 import { setExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 
 const props = defineProps<{

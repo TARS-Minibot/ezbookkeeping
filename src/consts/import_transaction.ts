@@ -128,7 +128,7 @@ export const SUPPORTED_IMPORT_FILE_CATEGORY_AND_TYPES: ImportFileCategoryAndType
             {
                 type: 'ai_image',
                 name: 'AI Batch Image Recognition',
-                extensions: '.jpg,.jpeg,.png,.gif,.webp',
+                extensions: '.jpg,.jpeg,.png,.gif,.webp,.pdf', // fork addition: PDF receipts and statements
                 needAIImageRecognition: true,
                 supportedAIAdditionalPrompt: true
             },

@@ -205,8 +205,26 @@
                                     />
                                 </v-col>
 
+                                <!-- Receipts and statements (fork addition) -->
+                                <v-col cols="12" md="12" v-if="isAIImageImport">
+                                    <v-autocomplete
+                                        item-title="name"
+                                        item-value="id"
+                                        persistent-placeholder
+                                        clearable
+                                        :disabled="loading || loadingPreset || submitting"
+                                        :label="tt('Statement Account (Optional)')"
+                                        :placeholder="tt('Choose the account if these files are statements of one account')"
+                                        :hint="tt('Every expense and income found will be put on this account')"
+                                        persistent-hint
+                                        :items="statementAccountOptions"
+                                        v-model="statementAccountId"
+                                    />
+                                </v-col>
+
                                 <v-col cols="12" md="12" v-if="isAIImageImport">
                                     <div class="text-body-large mb-2">{{ tt('Image Files') }}</div>
+                                    <div class="text-body-medium text-medium-emphasis mb-2">{{ tt('Add photos or screenshots of receipts and statements, or PDF files. Each PDF page is read separately.') }}</div>
                                     <div class="import-transaction-images d-flex gap-2 overflow-x-auto">
                                         <div :key="picIdx" v-for="(imageItem, picIdx) in importImageFiles">
                                             <v-avatar rounded="lg" variant="tonal" size="120"
@@ -223,8 +241,9 @@
                                                       class="import-image import-image-add"
                                                       :class="{ 'enabled': !submitting, 'cursor-pointer': !submitting }"
                                                       color="rgba(0,0,0,0)" @click="showOpenFileDialog">
-                                                <v-tooltip activator="parent" v-if="!submitting">{{ tt('Add Picture') }}</v-tooltip>
-                                                <v-icon class="import-image-add-icon" size="48" :aria-label="tt('Add Picture')" :icon="mdiImagePlusOutline" />
+                                                <v-tooltip activator="parent" v-if="!submitting">{{ tt('Add Picture or PDF') }}</v-tooltip>
+                                                <v-progress-circular indeterminate size="36" v-if="openingPdfFiles" />
+                                                <v-icon class="import-image-add-icon" size="48" :aria-label="tt('Add Picture or PDF')" :icon="mdiImagePlusOutline" v-else />
                                             </v-avatar>
                                         </div>
                                     </div>
@@ -312,12 +331,14 @@
     </v-dialog>
 
     <confirm-dialog ref="confirmDialog"/>
+    <pdf-password-dialog ref="pdfPasswordDialog"/>
     <input ref="fileInput" type="file" style="display: none" :accept="supportedImportFileExtensions" :multiple="isAIImageImport" @change="setImportFile($event)" />
 </template>
 
 <script setup lang="ts">
 import type { StepBarItem } from '@/components/desktop/StepsBar.vue';
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
+import PdfPasswordDialog from '@/components/desktop/PdfPasswordDialog.vue';
 import ImportTransactionOptions from '@/components/desktop/ImportTransactionOptions.vue';
 import ImportTransactionDefineColumnTab from './tabs/ImportTransactionDefineColumnTab.vue';
 import ImportTransactionExecuteCustomScriptTab from './tabs/ImportTransactionExecuteCustomScriptTab.vue';
@@ -366,6 +387,12 @@ import { generateRandomUUID } from '@/lib/misc.ts';
 import { isTransactionFromAITextRecognitionEnabled, isTransactionFromAIImageRecognitionEnabled } from '@/lib/server_settings.ts';
 import { compressJpgImageByQuality } from '@/lib/ui/common.ts';
 import logger from '@/lib/logger.ts';
+import {
+    applyStatementAccount,
+    buildStatementAdditionalPrompt,
+    expandReceiptAndStatementFiles,
+    selectRowsAndMarkPossibleDuplicates
+} from '@/lib/statement_import.ts';
 
 import {
     mdiRefresh,
@@ -436,6 +463,12 @@ const importImageFiles = ref<BatchImportImageItem[]>([]);
 const importData = ref<string>('');
 const importAdditionalOptions = ref<ImportFileTypeSupportedAdditionalOptions>({});
 const importAIAdditionalPrompt = ref<string>('');
+const statementAccountId = ref<string | null>(null); // fork addition
+const openingPdfFiles = ref<boolean>(false); // fork addition
+const pdfPasswordDialog = useTemplateRef<InstanceType<typeof PdfPasswordDialog>>('pdfPasswordDialog');
+
+const statementAccountOptions = computed<{ id: string, name: string }[]>(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
+const statementAccount = computed(() => statementAccountId.value ? accountsStore.allAccountsMap[statementAccountId.value] : undefined);
 const importImageCancelRecognizingUuid = ref<string | undefined>(undefined);
 const parsedFileData = ref<string[][] | undefined>(undefined);
 const parsedFileColumnSeparator = ref<string | undefined>(undefined);
@@ -741,6 +774,7 @@ function open(): Promise<void> {
     importData.value = '';
     importAdditionalOptions.value = Object.assign({}, supportedAdditionalOptions.value ?? {});
     importAIAdditionalPrompt.value = '';
+    statementAccountId.value = null;
     parsedFileData.value = undefined;
     parsedFileColumnSeparator.value = undefined;
     importTransactionDefineColumnTab.value?.reset();
@@ -868,15 +902,28 @@ function setImportFile(event: Event): void {
     }
 
     if (isAIImageImport.value) {
-        for (const file of el.files) {
-            importImageFiles.value.push({
-                file: file,
-                previewUrl: URL.createObjectURL(file),
-                status: 'pending'
-            });
-        }
-
+        // PDF receipts and statements are split into one image per page (fork addition)
+        const selectedFiles = Array.from(el.files);
         el.value = '';
+        openingPdfFiles.value = true;
+
+        expandReceiptAndStatementFiles(selectedFiles, (pdfFileName, incorrectPassword) => {
+            return pdfPasswordDialog.value?.open({ fileName: pdfFileName, incorrectPassword }) ?? Promise.resolve(null);
+        }).then(result => {
+            openingPdfFiles.value = false;
+
+            for (const file of result.imageFiles) {
+                importImageFiles.value.push({
+                    file: file,
+                    previewUrl: URL.createObjectURL(file),
+                    status: 'pending'
+                });
+            }
+
+            for (const error of result.errors) {
+                desktopPageStore.addErrorToast(error);
+            }
+        });
     } else {
         importFile.value = el.files[0] as File;
         detectingFileEncoding.value = false;
@@ -966,7 +1013,8 @@ function reloadBasisData(): void {
 
 function recognizeImage(item: BatchImportImageItem, additionalPrompt?: string): Promise<ImportTransactionResponse[]> {
     return new Promise<ImportTransactionResponse[]>((resolve, reject) => {
-        compressJpgImageByQuality(item.file, ImageUploadQualityType.HD720P).then(blob => {
+        // statements have small print, so they are sent at a higher resolution than single receipts (fork change)
+        compressJpgImageByQuality(item.file, ImageUploadQualityType.FHD1080P).then(blob => {
             const compressedFile = KnownFileType.JPG.createFileFromBlob(blob, "image");
             importImageCancelRecognizingUuid.value = generateRandomUUID();
 
@@ -1026,7 +1074,7 @@ function batchRecognizeImages(): Promise<void> {
 
             item.status = 'recognizing';
 
-            recognizeImage(item, supportedAIAdditionalPrompt.value ? importAIAdditionalPrompt.value : undefined).then(results => {
+            recognizeImage(item, buildStatementAdditionalPrompt(statementAccount.value, supportedAIAdditionalPrompt.value ? importAIAdditionalPrompt.value : undefined)).then(results => {
                 if (submitting.value) {
                     if (!importTransactions.value) {
                         importTransactions.value = [];
@@ -1093,6 +1141,18 @@ function parseData(): void {
                     desktopPageStore.addToast('No data to import');
                 }
                 submitting.value = false;
+                return;
+            }
+
+            // fork addition: put rows on the statement's account, then tick them, except likely duplicates
+            applyStatementAccount(importTransactions.value, statementAccount.value);
+            return selectRowsAndMarkPossibleDuplicates(importTransactions.value).then(duplicateCount => {
+                if (duplicateCount > 0) {
+                    desktopPageStore.addToast(tt('format.misc.possibleDuplicatesFound', { count: duplicateCount }));
+                }
+            });
+        }).then(() => {
+            if (!importTransactions.value || importTransactions.value.length < 1) {
                 return;
             }
 

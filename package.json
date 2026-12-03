@@ -38,6 +38,7 @@
     "moment": "2.31.0",
     "moment-timezone": "0.6.6",
     "monaco-editor": "0.57.0",
+    "pdfjs-dist": "6.5.438",
     "pinia": "4.1.0",
     "register-service-worker": "1.7.2",
     "skeleton-elements": "4.0.1",

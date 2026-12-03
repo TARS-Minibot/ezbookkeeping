@@ -110,6 +110,7 @@ import type {
     TransactionInstalmentDeleteRequest,
     TransactionInstalmentPlanInfoResponse
 } from '@/models/transaction_instalment.ts';
+import type { TransactionDuplicateCheckRequest } from '@/models/transaction_duplicate.ts';
 import type {
     TransactionCategoryCreateRequest,
     TransactionCategoryCreateBatchRequest,
@@ -822,6 +823,9 @@ export default {
             timeout: timeout,
             cancelableUuid: cancelableUuid
         } as ApiRequestConfig);
+    },
+    checkDuplicateTransactions: (req: TransactionDuplicateCheckRequest): ApiResponsePromise<boolean[]> => {
+        return axios.post<ApiResponse<boolean[]>>('v1/transactions/check_duplicates.json', req);
     },
     importTransactions: (req: TransactionImportRequest): ApiResponsePromise<TransactionImportResponse> => {
         return axios.post<ApiResponse<TransactionImportResponse>>('v1/transactions/import.json', req, {

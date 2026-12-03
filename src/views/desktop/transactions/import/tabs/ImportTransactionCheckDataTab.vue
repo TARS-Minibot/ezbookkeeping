@@ -312,6 +312,11 @@
                 </div>
             </template>
             <template #item.comment="{ item }">
+                <v-chip class="me-1" size="x-small" color="warning" variant="tonal"
+                        v-if="item.possibleDuplicate && editingTransaction !== item">
+                    {{ tt('Possible Duplicate') }}
+                    <v-tooltip activator="parent">{{ tt('A transaction with the same account, type and amount already exists within 3 days of this date, so this row is not ticked.') }}</v-tooltip>
+                </v-chip>
                 <template v-if="editingTransaction !== item">
                     <span v-if="!item.comment || item.comment.length <= TRANSACTION_MAX_COMMENT_LENGTH">{{ item.comment || '' }}</span>
                     <div class="text-error font-italic" v-else-if="item.comment && item.comment.length > TRANSACTION_MAX_COMMENT_LENGTH">
