@@ -264,7 +264,11 @@ export default defineConfig(() => {
 
                         let assetType = fileExt;
 
-                        if (/png|jpe?g|gif|tiff|bmp|ico/i.test(fileExt)) {
+                        // script assets (such as the pdf.js worker "pdf.worker.min.mjs") go to js/, which the server serves;
+                        // splitting their names on the first dot would otherwise put them in an unserved folder like worker/
+                        if (/\.m?js$/i.test(assetInfo.names[0] ?? '')) {
+                            assetType = 'js';
+                        } else if (/png|jpe?g|gif|tiff|bmp|ico/i.test(fileExt)) {
                             assetType = 'img';
                         } else if (/ttf|woff|woff2|svg|eot/i.test(fileExt)) {
                             assetType = 'fonts';

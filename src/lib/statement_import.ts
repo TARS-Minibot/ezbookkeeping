@@ -16,6 +16,8 @@ export type PdfPasswordAsker = (fileName: string, incorrectPassword: boolean) =>
 export interface ExpandedImportFiles {
     readonly imageFiles: File[];
     readonly errors: string[];
+    // technical reasons for "Unable to open this PDF file" (not translated), to help find the cause
+    readonly errorDetails: string[];
 }
 
 /**
@@ -25,6 +27,7 @@ export interface ExpandedImportFiles {
 export async function expandReceiptAndStatementFiles(files: File[], askPassword: PdfPasswordAsker): Promise<ExpandedImportFiles> {
     const imageFiles: File[] = [];
     const errors: string[] = [];
+    const errorDetails: string[] = [];
 
     for (const file of files) {
         if (!isPdfFile(file)) {
@@ -43,11 +46,12 @@ export async function expandReceiptAndStatementFiles(files: File[], askPassword:
             } else {
                 logger.error('failed to open pdf file', error);
                 errors.push('Unable to open this PDF file');
+                errorDetails.push(error instanceof Error ? `${error.name}: ${error.message}` : String(error));
             }
         }
     }
 
-    return { imageFiles, errors };
+    return { imageFiles, errors, errorDetails };
 }
 
 /**

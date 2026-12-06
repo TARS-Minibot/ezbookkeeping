@@ -557,6 +557,10 @@
                 <f7-actions-button @click="showTransactionPictures = true">{{ tt('Add Picture') }}</f7-actions-button>
             </f7-actions-group>
             <f7-actions-group v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode === TransactionEditPageMode.View && transaction.type !== TransactionType.ModifyBalance">
+                <f7-actions-button @click="editTransaction">{{ tt('Edit') }}</f7-actions-button>
+                <f7-actions-button color="red" @click="deleteTransaction">{{ tt('Delete') }}</f7-actions-button>
+            </f7-actions-group>
+            <f7-actions-group v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode === TransactionEditPageMode.View && transaction.type !== TransactionType.ModifyBalance">
                 <f7-actions-button @click="duplicate(false, false)">{{ tt('Duplicate') }}</f7-actions-button>
                 <f7-actions-button @click="duplicate(true, false)">{{ tt('Duplicate (With Time)') }}</f7-actions-button>
                 <f7-actions-button @click="duplicate(false, true)" v-if="transaction.geoLocation">{{ tt('Duplicate (With Geographic Location)') }}</f7-actions-button>
@@ -1648,6 +1652,40 @@ function deleteInstalmentPlan(): void {
 
 function duplicate(withTime?: boolean, withGeoLocation?: boolean): void {
     props.f7router.navigate(`/transaction/add?id=${transaction.value.id}&type=${transaction.value.type}&withTime=${withTime ?? false}&withGeoLocation=${withGeoLocation ?? false}`);
+}
+
+// Edit and delete from the transaction detail card (fork addition): the same actions as swiping the transaction in the list
+function editTransaction(): void {
+    // replace the detail card, so saving the edit goes back to the list instead of to an out-of-date detail card
+    props.f7router.navigate(`/transaction/edit?id=${transaction.value.id}&type=${transaction.value.type}`, {
+        reloadCurrent: true
+    });
+}
+
+function deleteTransaction(): void {
+    if (!(transaction.value instanceof Transaction)) {
+        return;
+    }
+
+    const currentTransaction = transaction.value;
+
+    showConfirm('Are you sure you want to delete this transaction?', () => {
+        showLoading();
+
+        transactionsStore.deleteTransaction({
+            transaction: currentTransaction,
+            defaultCurrency: defaultCurrency.value
+        }).then(() => {
+            hideLoading();
+            props.f7router.back();
+        }).catch(error => {
+            hideLoading();
+
+            if (!error.processed) {
+                showToast(error.message || error);
+            }
+        });
+    });
 }
 
 function onUploadPicture(event: Event): void {

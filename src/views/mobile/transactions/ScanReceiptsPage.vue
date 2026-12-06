@@ -322,7 +322,9 @@ function onFilesChosen(event: Event): void {
         }
 
         if (result.errors.length) {
-            showAlert(result.errors.map(error => te(error)).join('\n'));
+            // the technical reason (if any) goes after the message, so a screenshot shows why the file could not be opened
+            const details = result.errorDetails.length ? `\n(${result.errorDetails.join('; ')})` : '';
+            showAlert(result.errors.map(error => te(error)).join('\n') + details);
         }
     });
 }

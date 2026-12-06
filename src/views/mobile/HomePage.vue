@@ -66,6 +66,13 @@
                         <f7-icon f7="wand_stars"></f7-icon>
                     </template>
                 </f7-list-item>
+                <f7-list-item key="ScanReceiptsAndStatements" link="/transaction/scan" no-chevron popover-close
+                              :title="tt('Scan Receipts & Statements')"
+                              v-if="isTransactionFromAIImageRecognitionEnabled() && isDataImportingEnabled()">
+                    <template #media>
+                        <f7-icon f7="doc_text"></f7-icon>
+                    </template>
+                </f7-list-item>
                 <f7-list-item popover-close :key="template.id" :title="template.name"
                               :link="'/transaction/add?templateId=' + template.id"
                               v-for="template in allNormalTransactionTemplates">
@@ -124,6 +131,7 @@ import {
 import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
 import { getShareCacheImageBlob } from '@/lib/cache.ts';
 import {
+    isDataImportingEnabled,
     isTransactionFromAITextRecognitionEnabled,
     isTransactionFromAIImageRecognitionEnabled
 } from '@/lib/server_settings.ts';

@@ -49,8 +49,10 @@ export function getPdfPageRenderScale(pageWidth: number, pageHeight: number, max
  * returning null cancels and rejects with PdfPasswordCancelledError.
  */
 export async function convertPdfToImageFiles(file: File, askPassword: PdfPasswordPrompt): Promise<File[]> {
-    const pdfjs = await import('pdfjs-dist');
-    const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
+    // the "legacy" build fills in very new JavaScript features (such as Map.getOrInsertComputed and Math.sumPrecise)
+    // that iPhone Safari does not have yet; the default build uses them directly, so it fails to open PDFs there
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const workerUrl = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default;
 
     if (pdfjs.GlobalWorkerOptions.workerSrc !== workerUrl) {
         pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
