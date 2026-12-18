@@ -349,6 +349,19 @@
                                         @update:model-value="setTotalCount"
                                     />
                                 </v-col>
+                                <!-- fork addition: the schedule's dates that are already in the past, and how many of them will be added -->
+                                <v-col cols="12" md="6" v-if="type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type && mode !== TransactionEditPageMode.View && pastDates.items.length > 0">
+                                    <v-text-field
+                                        readonly
+                                        persistent-placeholder
+                                        class="cursor-pointer"
+                                        append-inner-icon="mdi-menu-down"
+                                        :disabled="loading || submitting || recognizing"
+                                        :label="tt('Past Dates')"
+                                        :model-value="displayPastDatesSummary"
+                                        @click="openScheduledPastDatesFromRow"
+                                    />
+                                </v-col>
                                 <v-col cols="12" md="12" v-if="type === TransactionEditPageType.Transaction">
                                     <v-select
                                         persistent-placeholder
@@ -807,11 +820,14 @@ const {
     allEndingModes,
     displayCountEndDate,
     displayProgress,
+    pastDates,
+    pastDatesTicked,
+    displayPastDatesSummary,
     initEndingMode,
     setEndingMode,
     setTotalCount,
-    getPastDatesToConfirm,
-    getDefaultTickedPastTimes,
+    choosePastTimes,
+    getPastDatesSaveDecision,
     setPastTimesToAdd,
     afterScheduleSaved,
     getSavedMessage
@@ -1154,16 +1170,16 @@ function save(afterAction: AfterSaveAction): void {
         // fork addition: a schedule with past dates that have not been added asks which of them to add first
         submitting.value = true;
 
-        getPastDatesToConfirm().then(pastDates => {
+        getPastDatesSaveDecision(mode.value === TransactionEditPageMode.Edit).then(decision => {
             submitting.value = false;
 
-            if (pastDates.items.length < 1) {
-                setPastTimesToAdd([]);
+            if (!decision.needConfirm) {
+                setPastTimesToAdd(decision.tickedTimes);
                 saveTemplate();
                 return;
             }
 
-            scheduledPastDatesDialog.value?.open(pastDates.items, pastDates.tooMany, getDefaultTickedPastTimes(pastDates.items, mode.value === TransactionEditPageMode.Edit)).then(tickedTimes => {
+            scheduledPastDatesDialog.value?.open(decision.pastDates.items, decision.pastDates.tooMany, decision.tickedTimes).then(tickedTimes => {
                 setPastTimesToAdd(tickedTimes);
                 saveTemplate();
             }).catch(() => {
@@ -1177,6 +1193,19 @@ function save(afterAction: AfterSaveAction): void {
             }
         });
     }
+}
+
+// the "Past Dates" field opens the tick list without saving
+function openScheduledPastDatesFromRow(): void {
+    if (mode.value === TransactionEditPageMode.View || loading.value || submitting.value || pastDates.value.items.length < 1) {
+        return;
+    }
+
+    scheduledPastDatesDialog.value?.open(pastDates.value.items, pastDates.value.tooMany, [...pastDatesTicked.value], true).then(tickedTimes => {
+        choosePastTimes(tickedTimes);
+    }).catch(() => {
+        // cancelled: the ticks stay as they were
+    });
 }
 
 function saveTemplate(): void {

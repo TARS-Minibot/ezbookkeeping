@@ -25,7 +25,7 @@
             <v-card-actions class="px-4 pb-4">
                 <v-spacer></v-spacer>
                 <v-btn color="gray" @click="cancel">{{ tt('Cancel') }}</v-btn>
-                <v-btn color="primary" @click="confirm">{{ tt('Save and Add Selected') }}</v-btn>
+                <v-btn color="primary" @click="confirm">{{ fromRow ? tt('Done') : tt('Save and Add Selected') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>
@@ -44,12 +44,14 @@ const showState = ref<boolean>(false);
 const items = ref<ScheduledPastDateItem[]>([]);
 const tooMany = ref<boolean>(false);
 const ticked = ref<number[]>([]);
+const fromRow = ref<boolean>(false);
 
 let resolveFunc: ((tickedTimes: number[]) => void) | null = null;
 let rejectFunc: ((reason?: unknown) => void) | null = null;
 
-// resolves with the ticked times (oldest first) when the user saves, rejects when the user cancels
-function open(pastItems: ScheduledPastDateItem[], pastTooMany: boolean, initialTicked: number[]): Promise<number[]> {
+// resolves with the ticked times (oldest first) when the user saves (or, from the "Past Dates" field, is done), rejects when the user cancels
+function open(pastItems: ScheduledPastDateItem[], pastTooMany: boolean, initialTicked: number[], openedFromRow = false): Promise<number[]> {
+    fromRow.value = openedFromRow;
     items.value = pastItems;
     tooMany.value = pastTooMany;
     ticked.value = [...initialTicked];

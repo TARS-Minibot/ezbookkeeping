@@ -292,6 +292,17 @@
                 </date-selection-sheet>
             </f7-list-item>
 
+            <!-- fork addition: the schedule's dates that are already in the past, and how many of them will be added -->
+            <f7-list-item
+                class="list-item-with-header-and-title"
+                link="#"
+                :header="tt('Past Dates')"
+                :title="displayPastDatesSummary"
+                @click="openScheduledPastDatesFromRow"
+                v-if="pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type && mode !== TransactionEditPageMode.View && pastDates.items.length > 0"
+            >
+            </f7-list-item>
+
             <!-- fork change: Ends never / on a date / after a number of times -->
             <f7-list-item
                 class="list-item-with-header-and-title"
@@ -571,7 +582,8 @@
                                     :items="scheduledPastDates.items"
                                     :too-many="scheduledPastDates.tooMany"
                                     :initial-ticked="scheduledPastDatesInitialTicked"
-                                    @confirm="saveTemplateWithPastTimes">
+                                    :from-row="scheduledPastDatesFromRow"
+                                    @confirm="onScheduledPastDatesConfirmed">
         </scheduled-past-dates-sheet>
 
         <f7-actions close-by-outside-click close-on-escape :opened="showGeoLocationActionSheet" @actions:closed="showGeoLocationActionSheet = false">
@@ -835,11 +847,14 @@ const {
     allEndingModes,
     displayCountEndDate,
     displayProgress,
+    pastDates,
+    pastDatesTicked,
+    displayPastDatesSummary,
     initEndingMode,
     setEndingMode,
     setTotalCount,
-    getPastDatesToConfirm,
-    getDefaultTickedPastTimes,
+    choosePastTimes,
+    getPastDatesSaveDecision,
     setPastTimesToAdd,
     afterScheduleSaved,
     getSavedMessage
@@ -849,6 +864,7 @@ const showScheduleEndingModeSheet = ref<boolean>(false);
 const showScheduledPastDatesSheet = ref<boolean>(false);
 const scheduledPastDates = ref<ScheduledPastDatesToConfirm>({ items: [], tooMany: false });
 const scheduledPastDatesInitialTicked = ref<number[]>([]);
+const scheduledPastDatesFromRow = ref<boolean>(false);
 
 const isSupportClipboard = !!navigator.clipboard;
 
@@ -1388,18 +1404,19 @@ function save(afterAction: AfterSaveAction): void {
         submitting.value = true;
         showLoading(() => submitting.value);
 
-        getPastDatesToConfirm().then(pastDates => {
+        getPastDatesSaveDecision(mode.value === TransactionEditPageMode.Edit).then(decision => {
             submitting.value = false;
             hideLoading();
 
-            if (pastDates.items.length < 1) {
-                setPastTimesToAdd([]);
+            if (!decision.needConfirm) {
+                setPastTimesToAdd(decision.tickedTimes);
                 saveTemplate();
                 return;
             }
 
-            scheduledPastDates.value = pastDates;
-            scheduledPastDatesInitialTicked.value = getDefaultTickedPastTimes(pastDates.items, mode.value === TransactionEditPageMode.Edit);
+            scheduledPastDates.value = decision.pastDates;
+            scheduledPastDatesInitialTicked.value = decision.tickedTimes;
+            scheduledPastDatesFromRow.value = false;
             showScheduledPastDatesSheet.value = true;
         }).catch(error => {
             submitting.value = false;
@@ -1412,7 +1429,24 @@ function save(afterAction: AfterSaveAction): void {
     }
 }
 
-function saveTemplateWithPastTimes(tickedTimes: number[]): void {
+// the "Past Dates" row opens the tick list without saving
+function openScheduledPastDatesFromRow(): void {
+    if (mode.value === TransactionEditPageMode.View || pastDates.value.items.length < 1) {
+        return;
+    }
+
+    scheduledPastDates.value = pastDates.value;
+    scheduledPastDatesInitialTicked.value = [...pastDatesTicked.value];
+    scheduledPastDatesFromRow.value = true;
+    showScheduledPastDatesSheet.value = true;
+}
+
+function onScheduledPastDatesConfirmed(tickedTimes: number[]): void {
+    if (scheduledPastDatesFromRow.value) {
+        choosePastTimes(tickedTimes);
+        return;
+    }
+
     setPastTimesToAdd(tickedTimes);
     saveTemplate();
 }

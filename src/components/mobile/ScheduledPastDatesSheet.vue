@@ -8,7 +8,7 @@
                 <f7-link sheet-close icon-f7="xmark" :aria-label="tt('Close')"></f7-link>
             </div>
             <div class="right">
-                <f7-button round fill icon-f7="checkmark_alt" :aria-label="tt('Save and Add Selected')" @click="confirm"></f7-button>
+                <f7-button round fill icon-f7="checkmark_alt" :aria-label="fromRow ? tt('Done') : tt('Save and Add Selected')" @click="confirm"></f7-button>
             </div>
         </f7-toolbar>
         <f7-page-content class="margin-top">
@@ -51,6 +51,7 @@ const props = defineProps<{
     items: ScheduledPastDateItem[];
     tooMany: boolean;
     initialTicked: number[];
+    fromRow?: boolean; // true when opened from the "Past Dates" row, where confirming only keeps the ticks
 }>();
 
 const emit = defineEmits<{
