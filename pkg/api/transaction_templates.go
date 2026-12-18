@@ -120,8 +120,13 @@ func (a *TransactionTemplatesApi) ScheduledTransactionMonthListHandler(c *core.W
 	endUnixTime := startTime.AddDate(0, 1, 0).Unix()
 	startUnixTime := startTime.Unix()
 
-	if now > startUnixTime {
-		startUnixTime = now
+	// fork change: from the start of today (in the client's time zone), not from now, so the dates of today are listed
+	// too; with the catch-up these have already been added at midnight, and the "Due Soon" card shows them as today
+	nowInClientTimezone := time.Unix(now, 0).In(clientTimezone)
+	todayStartUnixTime := time.Date(nowInClientTimezone.Year(), nowInClientTimezone.Month(), nowInClientTimezone.Day(), 0, 0, 0, 0, clientTimezone).Unix()
+
+	if todayStartUnixTime > startUnixTime {
+		startUnixTime = todayStartUnixTime
 	}
 
 	occurrenceResps := make(models.ScheduledTransactionOccurrenceResponseSlice, 0)

@@ -18,7 +18,8 @@ export enum OverviewWidgetType {
     // Genkin widgets (fork addition)
     GenkinSpendingHero = 'genkin-spending-hero',
     UpcomingInstalments = 'upcoming-instalments',
-    GenkinBalanceTiles = 'genkin-balance-tiles'
+    GenkinBalanceTiles = 'genkin-balance-tiles',
+    DueSoon = 'due-soon'
 }
 
 export enum OverviewWidgetDataRequirement {

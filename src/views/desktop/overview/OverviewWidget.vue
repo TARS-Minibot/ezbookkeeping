@@ -85,6 +85,11 @@
     <upcoming-instalments-widget :loading="loading" :editing="editing" :title="widgetTitle"
                                  :item-count="widget.settings['itemCount'] as number"
                                  v-else-if="widget.type === OverviewWidgetType.UpcomingInstalments" />
+
+    <due-soon-widget :loading="loading" :editing="editing" :title="widgetTitle"
+                     :days-ahead="widget.settings['daysAhead'] as number"
+                     :item-count="widget.settings['itemCount'] as number"
+                     v-else-if="widget.type === OverviewWidgetType.DueSoon" />
 </template>
 
 <script setup lang="ts">
@@ -105,6 +110,7 @@ import TransactionCalendarWidget from './widgets/TransactionCalendarWidget.vue';
 import TransactionCalendarHeatmapWidget from './widgets/TransactionCalendarHeatmapWidget.vue';
 import GenkinSpendingHeroWidget from './widgets/GenkinSpendingHeroWidget.vue';
 import UpcomingInstalmentsWidget from './widgets/UpcomingInstalmentsWidget.vue';
+import DueSoonWidget from './widgets/DueSoonWidget.vue';
 
 import { TransactionType } from '@/core/transaction.ts';
 import { TransactionCalendarHeatmapOutlierColorMode } from '@/core/chart.ts';

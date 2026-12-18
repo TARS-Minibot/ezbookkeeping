@@ -78,6 +78,11 @@
     <upcoming-instalments-widget :loading="loading" :title="widgetTitle"
                                  :item-count="widget.settings['itemCount'] as number"
                                  v-else-if="widget.type === OverviewWidgetType.UpcomingInstalments" />
+
+    <due-soon-widget :loading="loading" :title="widgetTitle"
+                     :days-ahead="widget.settings['daysAhead'] as number"
+                     :item-count="widget.settings['itemCount'] as number"
+                     v-else-if="widget.type === OverviewWidgetType.DueSoon" />
 </template>
 
 <script setup lang="ts">
@@ -97,6 +102,7 @@ import AddTransactionButtonWidget from './widgets/AddTransactionButtonWidget.vue
 import GenkinSpendingHeroWidget from './widgets/GenkinSpendingHeroWidget.vue';
 import GenkinBalanceTilesWidget from './widgets/GenkinBalanceTilesWidget.vue';
 import UpcomingInstalmentsWidget from './widgets/UpcomingInstalmentsWidget.vue';
+import DueSoonWidget from './widgets/DueSoonWidget.vue';
 
 import type { ColorValue } from '@/core/color.ts';
 import {

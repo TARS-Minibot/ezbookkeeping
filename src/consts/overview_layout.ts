@@ -8,6 +8,7 @@ import {
     type OverviewWidgetSwitchSettingItem,
     type OverviewWidgetColorSettingItem,
     type OverviewWidgetTextboxSettingItem,
+    type OverviewWidgetCustomSelectSettingItem,
     type DesktopOverviewLayout,
     type DesktopOverviewWidgetDefinition,
     type MobileOverviewLayout,
@@ -54,6 +55,18 @@ const WIDGET_BACKGROUND_COLOR_SETTINGS: OverviewWidgetColorSettingItem[] = [
         displayName: 'Dark Mode Background Color'
     }
 ];
+
+// Genkin (fork addition): how many days ahead the Due Soon card looks
+const DUE_SOON_DAYS_AHEAD_SETTING: OverviewWidgetCustomSelectSettingItem = {
+    settingType: 'customSelect',
+    settingName: 'daysAhead',
+    displayName: 'Look Ahead',
+    selectValues: [
+        { name: 'Next 3 Days', value: 3 },
+        { name: 'Next 7 Days', value: 7 },
+        { name: 'Next 14 Days', value: 14 }
+    ]
+};
 
 export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetType, DesktopOverviewWidgetDefinition> = {
     [OverviewWidgetType.AssetSummary]: {
@@ -696,6 +709,31 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
         dataRequirements: [
             OverviewWidgetDataRequirement.Accounts
         ]
+    },
+    [OverviewWidgetType.DueSoon]: {
+        type: OverviewWidgetType.DueSoon,
+        name: 'Due Soon',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING,
+            DUE_SOON_DAYS_AHEAD_SETTING,
+            {
+                settingType: 'itemCountSelect',
+                settingName: 'itemCount',
+                displayName: 'Item Count',
+                itemCountValues: [3, 4, 5, 6, 7, 8]
+            }
+        ],
+        defaultSettings: {
+            daysAhead: 7,
+            itemCount: 5
+        },
+        defaultWidth: 4,
+        defaultHeight: 5,
+        minWidth: 3,
+        minHeight: 3,
+        dataRequirements: [
+            OverviewWidgetDataRequirement.Accounts
+        ]
     }
 };
 
@@ -1310,6 +1348,27 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
         dataRequirements: [
             OverviewWidgetDataRequirement.Accounts
         ]
+    },
+    [OverviewWidgetType.DueSoon]: {
+        type: OverviewWidgetType.DueSoon,
+        name: 'Due Soon',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING,
+            DUE_SOON_DAYS_AHEAD_SETTING,
+            {
+                settingType: 'itemCountSelect',
+                settingName: 'itemCount',
+                displayName: 'Item Count',
+                itemCountValues: [2, 3, 4, 5, 6, 8]
+            }
+        ],
+        defaultSettings: {
+            daysAhead: 7,
+            itemCount: 4
+        },
+        dataRequirements: [
+            OverviewWidgetDataRequirement.Accounts
+        ]
     }
 };
 
@@ -1347,7 +1406,7 @@ export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
         { id: 'genkin-spending-hero', type: OverviewWidgetType.GenkinSpendingHero, x: 0, y: 0, w: 8, h: 4, settings: genkinWidgetSettings(OverviewWidgetType.GenkinSpendingHero) },
         { id: 'genkin-asset-summary', type: OverviewWidgetType.AssetSummary, x: 8, y: 0, w: 4, h: 4, settings: genkinWidgetSettings(OverviewWidgetType.AssetSummary) },
         { id: 'genkin-expense-category-ranking', type: OverviewWidgetType.ExpenseCategoryRanking, x: 0, y: 4, w: 4, h: 5, settings: genkinWidgetSettings(OverviewWidgetType.ExpenseCategoryRanking, { itemCount: 5 }) },
-        { id: 'genkin-upcoming-instalments', type: OverviewWidgetType.UpcomingInstalments, x: 4, y: 4, w: 4, h: 5, settings: genkinWidgetSettings(OverviewWidgetType.UpcomingInstalments) },
+        { id: 'genkin-due-soon', type: OverviewWidgetType.DueSoon, x: 4, y: 4, w: 4, h: 5, settings: genkinWidgetSettings(OverviewWidgetType.DueSoon) },
         { id: 'genkin-account-balance-list', type: OverviewWidgetType.AccountBalanceList, x: 8, y: 4, w: 4, h: 5, settings: genkinWidgetSettings(OverviewWidgetType.AccountBalanceList, { itemCount: 5 }) },
         { id: 'genkin-recent-transactions', type: OverviewWidgetType.RecentTransactions, x: 0, y: 9, w: 12, h: 5, settings: genkinWidgetSettings(OverviewWidgetType.RecentTransactions, { itemCount: 6 }) }
     ]
@@ -1362,7 +1421,7 @@ export const DEFAULT_MOBILE_OVERVIEW_LAYOUT: MobileOverviewLayout = {
     widgets: [
         { id: 'genkin-spending-hero', type: OverviewWidgetType.GenkinSpendingHero, settings: genkinMobileWidgetSettings(OverviewWidgetType.GenkinSpendingHero) },
         { id: 'genkin-balance-tiles', type: OverviewWidgetType.GenkinBalanceTiles, settings: genkinMobileWidgetSettings(OverviewWidgetType.GenkinBalanceTiles) },
-        { id: 'genkin-upcoming-instalments', type: OverviewWidgetType.UpcomingInstalments, settings: genkinMobileWidgetSettings(OverviewWidgetType.UpcomingInstalments) },
+        { id: 'genkin-due-soon', type: OverviewWidgetType.DueSoon, settings: genkinMobileWidgetSettings(OverviewWidgetType.DueSoon) },
         { id: 'genkin-recent-transactions', type: OverviewWidgetType.RecentTransactions, settings: genkinMobileWidgetSettings(OverviewWidgetType.RecentTransactions, { showTitle: true }) }
     ]
 };
