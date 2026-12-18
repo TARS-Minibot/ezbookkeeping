@@ -261,7 +261,8 @@ export const useOverviewStore = defineStore('overview', () => {
     }
 
     function getRecentTransactionsQueryCacheKey(query: OverviewRecentTransactionsQuery): string {
-        const normalizedQuery = {...query, count: 0 };
+        // the list only goes up to the end of today (fork change), so it is loaded again once the day changes
+        const normalizedQuery = {...query, count: 0, todayStartTime: getTodayFirstUnixTime() };
         return JSON.stringify(normalizedQuery);
     }
 
@@ -644,7 +645,7 @@ export const useOverviewStore = defineStore('overview', () => {
         return new Promise((resolve, reject) => {
             for (const query of missedQueries) {
                 promises.push(services.getTransactions({
-                    maxTime: 0,
+                    maxTime: getTodayLastUnixTime() * 1000 + 999, // up to the end of today, so future-dated transactions are not shown (fork change)
                     minTime: 0,
                     count: query.count,
                     page: 1,
