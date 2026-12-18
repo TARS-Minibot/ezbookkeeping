@@ -474,6 +474,14 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.GET("/transaction/templates/list.json", bindApi(api.TransactionTemplates.TemplateListHandler, config))
 			apiV1Route.GET("/transaction/templates/schedules/by_month.json", bindApi(api.TransactionTemplates.ScheduledTransactionMonthListHandler, config))
 			apiV1Route.POST("/transaction/templates/schedules/preview.json", bindApi(api.TransactionTemplates.ScheduledTransactionPreviewHandler, config)) // fork addition
+
+			// Push notifications (fork addition)
+			apiV1Route.GET("/notifications/push/public_key.json", bindApi(api.PushNotifications.PublicKeyHandler, config))
+			apiV1Route.GET("/notifications/push/status.json", bindApi(api.PushNotifications.StatusHandler, config))
+			apiV1Route.POST("/notifications/push/subscribe.json", bindApi(api.PushNotifications.SubscribeHandler, config))
+			apiV1Route.POST("/notifications/push/unsubscribe.json", bindApi(api.PushNotifications.UnsubscribeHandler, config))
+			apiV1Route.POST("/notifications/push/test.json", bindApi(api.PushNotifications.TestHandler, config))
+
 			apiV1Route.GET("/transaction/templates/get.json", bindApi(api.TransactionTemplates.TemplateGetHandler, config))
 			apiV1Route.POST("/transaction/templates/add.json", bindApi(api.TransactionTemplates.TemplateCreateHandler, config))
 			apiV1Route.POST("/transaction/templates/modify.json", bindApi(api.TransactionTemplates.TemplateModifyHandler, config))

@@ -426,3 +426,40 @@ self.addEventListener('message', (event: ExtendableMessageEvent) => {
         console.error('failed to process message in service worker', ex);
     }
 });
+
+// Genkin (fork addition): push notifications, such as the "due tomorrow" reminder sent in the evening
+self.addEventListener('push', (event: PushEvent) => {
+    let payload: { title?: string, body?: string, url?: string, tag?: string } = {};
+
+    try {
+        payload = event.data ? event.data.json() : {};
+    } catch {
+        payload = { body: event.data ? event.data.text() : '' };
+    }
+
+    event.waitUntil(self.registration.showNotification(payload.title || 'Genkin', {
+        body: payload.body || '',
+        icon: 'img/genkin-192.png',
+        badge: 'img/genkin-192.png',
+        tag: payload.tag || 'genkin',
+        data: {
+            url: payload.url || './'
+        }
+    }));
+});
+
+self.addEventListener('notificationclick', (event: NotificationEvent) => {
+    event.notification.close();
+
+    const targetUrl = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope).href;
+
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
+        for (const client of windowClients) {
+            if (client.url.startsWith(self.registration.scope) && 'focus' in client) {
+                return client.focus();
+            }
+        }
+
+        return self.clients.openWindow(targetUrl);
+    }).then(() => undefined));
+});

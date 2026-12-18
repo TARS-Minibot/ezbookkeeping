@@ -223,5 +223,22 @@ func updateAllDatabaseTablesStructure(c *core.CliContext) error {
 
 	log.BootInfof(c, "[database.updateAllDatabaseTablesStructure] transaction instalment index table maintained successfully")
 
+	// Push notifications (fork addition)
+	err = datastore.Container.UserStore.SyncStructs(new(models.WebPushServerKey))
+
+	if err != nil {
+		return err
+	}
+
+	log.BootInfof(c, "[database.updateAllDatabaseTablesStructure] web push server key table maintained successfully")
+
+	err = datastore.Container.UserDataStore.SyncStructs(new(models.UserPushSubscription))
+
+	if err != nil {
+		return err
+	}
+
+	log.BootInfof(c, "[database.updateAllDatabaseTablesStructure] user push subscription table maintained successfully")
+
 	return nil
 }
