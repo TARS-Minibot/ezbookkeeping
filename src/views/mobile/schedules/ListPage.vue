@@ -90,6 +90,8 @@
                         <span>{{ getDisplayFrequency(template) }}</span>
                         <span v-if="template.nextScheduledTime">·</span>
                         <span v-if="template.nextScheduledTime">{{ getDisplayNextScheduledTime(template) }}</span>
+                        <span v-if="template.scheduledTotalCount">·</span>
+                        <span v-if="template.scheduledTotalCount">{{ getDisplayScheduleProgress(template) }}</span>
                     </div>
                 </template>
                 <f7-swipeout-actions :left="textDirection === TextDirection.LTR"
@@ -236,7 +238,8 @@ const {
     moveScheduledTransaction,
     saveScheduledTransactionDisplayOrders,
     getDisplayFrequency,
-    getDisplayNextScheduledTime
+    getDisplayNextScheduledTime,
+    getDisplayScheduleProgress
 } = useScheduledTransactionListPageBase();
 
 const loadingCalendar = ref<boolean>(false);

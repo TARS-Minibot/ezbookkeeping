@@ -292,6 +292,19 @@
                 </date-selection-sheet>
             </f7-list-item>
 
+            <!-- fork change: Ends never / on a date / after a number of times -->
+            <f7-list-item
+                class="list-item-with-header-and-title"
+                link="#" no-chevron
+                :class="{ 'readonly': mode === TransactionEditPageMode.View }"
+                :header="tt('Ends')"
+                :title="displayEndingMode"
+                :footer="displayProgress"
+                @click="showScheduleEndingModeSheet = true"
+                v-if="pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type"
+            >
+            </f7-list-item>
+
             <f7-list-item
                 class="transaction-edit-datetime list-item-with-header-and-title"
                 link="#" no-chevron
@@ -299,11 +312,28 @@
                 :header="tt('End Date')"
                 :title="transactionDisplayScheduledEndDate"
                 @click="showScheduledEndDateSheet = true"
-                v-if="pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type"
+                v-if="pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type && endingMode === ScheduleEndingMode.OnDate"
             >
                 <date-selection-sheet v-model:show="showScheduledEndDateSheet"
                                       v-model="transaction.scheduledEndDate">
                 </date-selection-sheet>
+            </f7-list-item>
+
+            <f7-list-item
+                class="list-item-with-header-and-title"
+                :class="{ 'readonly': mode === TransactionEditPageMode.View }"
+                :header="tt('Number of Times')"
+                :footer="displayCountEndDate"
+                v-if="pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type && endingMode === ScheduleEndingMode.AfterTimes"
+            >
+                <template #title>
+                    <f7-stepper small fill manual-input-mode
+                                :min="1" :max="SCHEDULE_MAX_TOTAL_COUNT" :step="1"
+                                :disabled="mode === TransactionEditPageMode.View"
+                                :value="transaction.scheduledTotalCount"
+                                @stepper:change="setTotalCount">
+                    </f7-stepper>
+                </template>
             </f7-list-item>
 
             <f7-list-item
@@ -524,6 +554,26 @@
             ></number-pad-sheet>
         </f7-list>
 
+        <!-- fork addition: how a schedule ends, and the past dates to add when it is saved -->
+        <f7-actions close-by-outside-click close-on-escape :opened="showScheduleEndingModeSheet" @actions:closed="showScheduleEndingModeSheet = false">
+            <f7-actions-group>
+                <f7-actions-label>{{ tt('Ends') }}</f7-actions-label>
+                <f7-actions-button :key="item.value" v-for="item in allEndingModes"
+                                   :bold="item.value === endingMode"
+                                   @click="setEndingMode(item.value)">{{ item.displayName }}</f7-actions-button>
+            </f7-actions-group>
+            <f7-actions-group>
+                <f7-actions-button bold close>{{ tt('Cancel') }}</f7-actions-button>
+            </f7-actions-group>
+        </f7-actions>
+
+        <scheduled-past-dates-sheet v-model:show="showScheduledPastDatesSheet"
+                                    :items="scheduledPastDates.items"
+                                    :too-many="scheduledPastDates.tooMany"
+                                    :initial-ticked="scheduledPastDatesInitialTicked"
+                                    @confirm="saveTemplateWithPastTimes">
+        </scheduled-past-dates-sheet>
+
         <f7-actions close-by-outside-click close-on-escape :opened="showGeoLocationActionSheet" @actions:closed="showGeoLocationActionSheet = false">
             <f7-actions-group>
                 <f7-actions-button v-if="mode !== TransactionEditPageMode.View" @click="updateGeoLocation(true)">{{ tt('Update Geographic Location') }}</f7-actions-button>
@@ -614,6 +664,13 @@ import type { PhotoBrowser, Router } from 'framework7/types';
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents, isiOS, showLoading, hideLoading, closeAllDialog } from '@/lib/ui/mobile.ts';
 import { useTransactionInstalmentBase } from '@/views/base/transactions/TransactionInstalmentBase.ts';
+import {
+    type ScheduledPastDatesToConfirm,
+    ScheduleEndingMode,
+    SCHEDULE_MAX_TOTAL_COUNT,
+    useScheduledTransactionEndingBase
+} from '@/views/base/transactions/ScheduledTransactionEndingBase.ts';
+import ScheduledPastDatesSheet from '@/components/mobile/ScheduledPastDatesSheet.vue';
 import {
     TransactionEditPageMode,
     TransactionEditPageType,
@@ -770,6 +827,28 @@ const {
     formatInstalmentAmount,
     loadInstalmentPlan
 } = useTransactionInstalmentBase();
+
+// fork addition: how a schedule ends, and its past dates
+const {
+    endingMode,
+    displayEndingMode,
+    allEndingModes,
+    displayCountEndDate,
+    displayProgress,
+    initEndingMode,
+    setEndingMode,
+    setTotalCount,
+    getPastDatesToConfirm,
+    getDefaultTickedPastTimes,
+    setPastTimesToAdd,
+    afterScheduleSaved,
+    getSavedMessage
+} = useScheduledTransactionEndingBase(transaction, () => (pageTypeAndMode?.mode === TransactionEditPageMode.Edit && query['id']) ? query['id'] : '');
+
+const showScheduleEndingModeSheet = ref<boolean>(false);
+const showScheduledPastDatesSheet = ref<boolean>(false);
+const scheduledPastDates = ref<ScheduledPastDatesToConfirm>({ items: [], tooMany: false });
+const scheduledPastDatesInitialTicked = ref<number[]>([]);
 
 const isSupportClipboard = !!navigator.clipboard;
 
@@ -1175,6 +1254,8 @@ function init(): void {
             (transaction.value as TransactionTemplate).fillFrom(template);
         }
 
+        initEndingMode();
+
         if (props.autoUploadPicture) {
             showTransactionPictures.value = true;
             uploadPicture(props.autoUploadPicture);
@@ -1296,25 +1377,30 @@ function save(afterAction: AfterSaveAction): void {
             doSubmit();
         }
     } else if (pageTypeAndMode?.type === TransactionEditPageType.Template && (mode.value === TransactionEditPageMode.Add || mode.value === TransactionEditPageMode.Edit)) {
+        const template = transaction.value as TransactionTemplate;
+
+        if (template.templateType !== TemplateType.Schedule.type) {
+            saveTemplate();
+            return;
+        }
+
+        // fork addition: a schedule with past dates that have not been added asks which of them to add first
         submitting.value = true;
         showLoading(() => submitting.value);
 
-        transactionTemplatesStore.saveTemplateContent({
-            template: transaction.value as TransactionTemplate,
-            isEdit: mode.value === TransactionEditPageMode.Edit,
-            clientSessionId: clientSessionId.value
-        }).then(() => {
+        getPastDatesToConfirm().then(pastDates => {
             submitting.value = false;
-            submitted.value = true;
             hideLoading();
 
-            if (mode.value === TransactionEditPageMode.Add) {
-                showToast('You have added a new template');
-            } else if (mode.value === TransactionEditPageMode.Edit) {
-                showToast('You have saved this template');
+            if (pastDates.items.length < 1) {
+                setPastTimesToAdd([]);
+                saveTemplate();
+                return;
             }
 
-            router.back();
+            scheduledPastDates.value = pastDates;
+            scheduledPastDatesInitialTicked.value = getDefaultTickedPastTimes(pastDates.items, mode.value === TransactionEditPageMode.Edit);
+            showScheduledPastDatesSheet.value = true;
         }).catch(error => {
             submitting.value = false;
             hideLoading();
@@ -1324,6 +1410,41 @@ function save(afterAction: AfterSaveAction): void {
             }
         });
     }
+}
+
+function saveTemplateWithPastTimes(tickedTimes: number[]): void {
+    setPastTimesToAdd(tickedTimes);
+    saveTemplate();
+}
+
+function saveTemplate(): void {
+    const router = props.f7router;
+    const isEdit = mode.value === TransactionEditPageMode.Edit;
+
+    submitting.value = true;
+    showLoading(() => submitting.value);
+
+    transactionTemplatesStore.saveTemplateContent({
+        template: transaction.value as TransactionTemplate,
+        isEdit: isEdit,
+        clientSessionId: clientSessionId.value
+    }).then(() => {
+        submitting.value = false;
+        submitted.value = true;
+        hideLoading();
+
+        const addedCount = afterScheduleSaved();
+        showToast(getSavedMessage(isEdit, addedCount));
+
+        router.back();
+    }).catch(error => {
+        submitting.value = false;
+        hideLoading();
+
+        if (!error.processed) {
+            showToast(error.message || error);
+        }
+    });
 }
 
 function quickSave(): void {

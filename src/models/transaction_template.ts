@@ -14,6 +14,9 @@ export class TransactionTemplate extends Transaction implements TransactionTempl
     public scheduledAt?: number;
     public scheduledStatus?: ScheduledTransactionStatus;
     public nextScheduledTime?: number;
+    public scheduledTotalCount: number = 0; // "after N times", 0 = ends by end date or never (fork addition)
+    public scheduledPassedCount?: number; // fork addition
+    public scheduledPastTimesToAdd: number[] = []; // past dates the user ticked, sent once with the next save (fork addition)
     public displayOrder: number;
     public hidden: boolean;
 
@@ -41,6 +44,8 @@ export class TransactionTemplate extends Transaction implements TransactionTempl
             this.scheduledFrequency = other.scheduledFrequency;
             this.scheduledStartDate = other.scheduledStartDate;
             this.scheduledEndDate = other.scheduledEndDate;
+            this.scheduledTotalCount = other.scheduledTotalCount;
+            this.scheduledPassedCount = other.scheduledPassedCount;
             this.timeZone = other.timeZone;
             this.utcOffset = other.utcOffset;
         }
@@ -62,7 +67,9 @@ export class TransactionTemplate extends Transaction implements TransactionTempl
             scheduledFrequencyType: this.templateType === TemplateType.Schedule.type ? this.scheduledFrequencyType : undefined,
             scheduledFrequency: this.templateType === TemplateType.Schedule.type ? this.scheduledFrequency : undefined,
             scheduledStartDate: this.templateType === TemplateType.Schedule.type && this.scheduledStartDate ? this.scheduledStartDate : undefined,
-            scheduledEndDate: this.templateType === TemplateType.Schedule.type && this.scheduledEndDate ? this.scheduledEndDate : undefined,
+            scheduledEndDate: this.templateType === TemplateType.Schedule.type && this.scheduledEndDate && !this.scheduledTotalCount ? this.scheduledEndDate : undefined,
+            scheduledTotalCount: this.templateType === TemplateType.Schedule.type ? this.scheduledTotalCount : undefined,
+            scheduledPastTimesToAdd: this.templateType === TemplateType.Schedule.type ? this.scheduledPastTimesToAdd : undefined,
             timeZone: this.templateType === TemplateType.Schedule.type ? this.timeZone : undefined,
             utcOffset: this.templateType === TemplateType.Schedule.type ? this.utcOffset : undefined,
             clientSessionId: clientSessionId
@@ -85,7 +92,9 @@ export class TransactionTemplate extends Transaction implements TransactionTempl
             scheduledFrequencyType: this.templateType === TemplateType.Schedule.type ? this.scheduledFrequencyType : undefined,
             scheduledFrequency: this.templateType === TemplateType.Schedule.type ? this.scheduledFrequency : undefined,
             scheduledStartDate: this.templateType === TemplateType.Schedule.type && this.scheduledStartDate ? this.scheduledStartDate : undefined,
-            scheduledEndDate: this.templateType === TemplateType.Schedule.type && this.scheduledEndDate ? this.scheduledEndDate : undefined,
+            scheduledEndDate: this.templateType === TemplateType.Schedule.type && this.scheduledEndDate && !this.scheduledTotalCount ? this.scheduledEndDate : undefined,
+            scheduledTotalCount: this.templateType === TemplateType.Schedule.type ? this.scheduledTotalCount : undefined,
+            scheduledPastTimesToAdd: this.templateType === TemplateType.Schedule.type ? this.scheduledPastTimesToAdd : undefined,
             timeZone: this.templateType === TemplateType.Schedule.type ? this.timeZone : undefined,
             utcOffset: this.templateType === TemplateType.Schedule.type ? this.utcOffset : undefined
         };
@@ -121,7 +130,7 @@ export class TransactionTemplate extends Transaction implements TransactionTempl
     }
 
     public static ofTemplate(templateResponse: TransactionTemplateInfoResponse): TransactionTemplate {
-        return new TransactionTemplate(
+        const template = new TransactionTemplate(
             templateResponse.id,
             templateResponse.templateType,
             templateResponse.name,
@@ -147,6 +156,11 @@ export class TransactionTemplate extends Transaction implements TransactionTempl
             templateResponse.displayOrder,
             templateResponse.hidden
         );
+
+        template.scheduledTotalCount = templateResponse.scheduledTotalCount ?? 0;
+        template.scheduledPassedCount = templateResponse.scheduledPassedCount;
+
+        return template;
     }
 
     public static ofMultiTemplates(templateResponses: TransactionTemplateInfoResponse[]): TransactionTemplate[] {
@@ -176,6 +190,8 @@ export interface TransactionTemplateCreateRequest {
     readonly scheduledFrequency?: string;
     readonly scheduledStartDate?: string;
     readonly scheduledEndDate?: string;
+    readonly scheduledTotalCount?: number;
+    readonly scheduledPastTimesToAdd?: number[];
     readonly timeZone?: string;
     readonly utcOffset?: number;
     readonly clientSessionId: string;
@@ -197,6 +213,8 @@ export interface TransactionTemplateModifyRequest {
     readonly scheduledFrequency?: string;
     readonly scheduledStartDate?: string;
     readonly scheduledEndDate?: string;
+    readonly scheduledTotalCount?: number;
+    readonly scheduledPastTimesToAdd?: number[];
     readonly timeZone?: string;
     readonly utcOffset?: number;
 }
@@ -229,6 +247,8 @@ export interface TransactionTemplateInfoResponse extends TransactionInfoResponse
     readonly scheduledAt?: number;
     readonly scheduledStatus?: ScheduledTransactionStatus;
     readonly nextScheduledTime?: number;
+    readonly scheduledTotalCount?: number;
+    readonly scheduledPassedCount?: number;
     readonly timeZone?: string;
     readonly displayOrder: number;
     readonly hidden: boolean;
@@ -237,4 +257,23 @@ export interface TransactionTemplateInfoResponse extends TransactionInfoResponse
 export interface ScheduledTransactionOccurrenceResponse {
     readonly templateId: string;
     readonly scheduledTime: number;
+}
+
+// fork addition: past dates and "after N times" of the schedule being edited
+export interface ScheduledTransactionPreviewRequest {
+    readonly templateId: string;
+    readonly scheduledFrequencyType: number;
+    readonly scheduledFrequency: string;
+    readonly scheduledStartDate?: string;
+    readonly scheduledEndDate?: string;
+    readonly scheduledTotalCount: number;
+    readonly timeZone: string;
+    readonly utcOffset: number;
+}
+
+export interface ScheduledTransactionPreviewResponse {
+    readonly pastTimes: number[];
+    readonly tooManyPastTimes: boolean;
+    readonly endDate?: TextualYearMonthDay;
+    readonly lastTime?: number;
 }

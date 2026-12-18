@@ -266,7 +266,23 @@ func (a *TransactionTemplatesApi) TemplateCreateHandler(c *core.WebContext) (any
 		}
 	}
 
-	err = a.templates.CreateTemplate(c, template)
+	if template.TemplateType == models.TRANSACTION_TEMPLATE_TYPE_SCHEDULE {
+		// add the past dates the user ticked together with the schedule (fork addition)
+		pastOccurrences, err := a.getScheduledPastOccurrencesToAdd(template, nil, templateCreateReq.ScheduledPastTimesToAdd, *template.ScheduledPostedUntilTime)
+
+		if err != nil {
+			log.Warnf(c, "[transaction_templates.TemplateCreateHandler] past dates to add are invalid for user \"uid:%d\", because %s", uid, err.Error())
+			return nil, errs.Or(err, errs.ErrOperationFailed)
+		}
+
+		err = services.Transactions.CreateScheduledTemplateWithPastTransactions(c, template, pastOccurrences)
+
+		if err == nil && len(pastOccurrences) > 0 {
+			log.Infof(c, "[transaction_templates.TemplateCreateHandler] user \"uid:%d\" has added %d past transactions of the new schedule", uid, len(pastOccurrences))
+		}
+	} else {
+		err = a.templates.CreateTemplate(c, template)
+	}
 
 	if err != nil {
 		log.Errorf(c, "[transaction_templates.TemplateCreateHandler] failed to create template \"id:%d\" for user \"uid:%d\", because %s", template.TemplateId, uid, err.Error())
@@ -343,6 +359,8 @@ func (a *TransactionTemplatesApi) TemplateModifyHandler(c *core.WebContext) (any
 		return nil, errs.ErrTransactionTemplateHasTooManyTags
 	}
 
+	var scheduledPastOccurrences []models.ScheduledTransactionOccurrence
+
 	newTemplate := &models.TransactionTemplate{
 		TemplateId:           template.TemplateId,
 		Uid:                  uid,
@@ -373,33 +391,32 @@ func (a *TransactionTemplatesApi) TemplateModifyHandler(c *core.WebContext) (any
 
 		newTemplate.ScheduledAt = utils.GetScheduledTransactionScheduledAt(template.CreatedUnixTime, location)
 
-		if templateModifyReq.ScheduledStartDate != nil {
-			startTime, err := utils.ParseFromLongDateFirstTimeInTimezone(*templateModifyReq.ScheduledStartDate, location)
+		// start / end date, "after N times" and past dates to add (fork change)
+		now := time.Now().Unix()
+		newTemplate.TemplateType = template.TemplateType
+		newTemplate.CreatedUnixTime = template.CreatedUnixTime
+		totalCount := int32(0)
 
-			if err != nil {
-				log.Errorf(c, "[transaction_templates.TemplateModifyHandler] failed to parse scheduled start date for user \"uid:%d\", because %s", uid, err.Error())
-				return nil, errs.Or(err, errs.ErrOperationFailed)
-			}
-
-			startUnixTime := startTime.Unix()
-			newTemplate.ScheduledStartTime = &startUnixTime
+		if templateModifyReq.ScheduledTotalCount != nil {
+			totalCount = *templateModifyReq.ScheduledTotalCount
 		}
 
-		if templateModifyReq.ScheduledEndDate != nil {
-			endTime, err := utils.ParseFromLongDateLastTimeInTimezone(*templateModifyReq.ScheduledEndDate, location)
+		err = a.setScheduledTemplateDatesAndCount(newTemplate, templateModifyReq.ScheduledStartDate, templateModifyReq.ScheduledEndDate, totalCount, location, now)
 
-			if err != nil {
-				log.Errorf(c, "[transaction_templates.TemplateModifyHandler] failed to parse scheduled end date for user \"uid:%d\", because %s", uid, err.Error())
-				return nil, errs.Or(err, errs.ErrOperationFailed)
-			}
-
-			endUnixTime := endTime.Unix()
-			newTemplate.ScheduledEndTime = &endUnixTime
+		if err != nil {
+			log.Warnf(c, "[transaction_templates.TemplateModifyHandler] failed to set scheduled dates for user \"uid:%d\", because %s", uid, err.Error())
+			return nil, errs.Or(err, errs.ErrOperationFailed)
 		}
 
-		if newTemplate.ScheduledStartTime != nil && newTemplate.ScheduledEndTime != nil && *newTemplate.ScheduledStartTime > *newTemplate.ScheduledEndTime {
-			return nil, errs.ErrScheduledTransactionTemplateStartDataLaterThanEndDate
+		scheduledPastOccurrences, err = a.getScheduledPastOccurrencesToAdd(newTemplate, template, templateModifyReq.ScheduledPastTimesToAdd, now)
+
+		if err != nil {
+			log.Warnf(c, "[transaction_templates.TemplateModifyHandler] past dates to add are invalid for user \"uid:%d\", because %s", uid, err.Error())
+			return nil, errs.Or(err, errs.ErrOperationFailed)
 		}
+
+		// everything up to now is handled once the schedule is saved: the dates the user did not tick are skipped
+		newTemplate.ScheduledPostedUntilTime = &now
 	}
 
 	if newTemplate.Name == template.Name &&
@@ -421,13 +438,23 @@ func (a *TransactionTemplatesApi) TemplateModifyHandler(c *core.WebContext) (any
 				newTemplate.ScheduledEndTime == template.ScheduledEndTime &&
 				newTemplate.ScheduledAt == template.ScheduledAt &&
 				newTemplate.ScheduledTimezoneName == template.ScheduledTimezoneName &&
-				newTemplate.ScheduledTimezoneUtcOffset == template.ScheduledTimezoneUtcOffset {
+				newTemplate.ScheduledTimezoneUtcOffset == template.ScheduledTimezoneUtcOffset &&
+				newTemplate.ScheduledTotalCount == template.ScheduledTotalCount &&
+				len(scheduledPastOccurrences) == 0 {
 				return nil, errs.ErrNothingWillBeUpdated
 			}
 		}
 	}
 
-	err = a.templates.ModifyTemplate(c, newTemplate)
+	if template.TemplateType == models.TRANSACTION_TEMPLATE_TYPE_SCHEDULE {
+		err = services.Transactions.ModifyScheduledTemplateWithPastTransactions(c, newTemplate, scheduledPastOccurrences)
+
+		if err == nil && len(scheduledPastOccurrences) > 0 {
+			log.Infof(c, "[transaction_templates.TemplateModifyHandler] user \"uid:%d\" has added %d past transactions of schedule \"id:%d\"", uid, len(scheduledPastOccurrences), templateModifyReq.Id)
+		}
+	} else {
+		err = a.templates.ModifyTemplate(c, newTemplate)
+	}
 
 	if err != nil {
 		log.Errorf(c, "[transaction_templates.TemplateModifyHandler] failed to update template \"id:%d\" for user \"uid:%d\", because %s", templateModifyReq.Id, uid, err.Error())
@@ -592,33 +619,25 @@ func (a *TransactionTemplatesApi) createNewTemplateModel(c *core.WebContext, uid
 			return nil, errs.ErrTransactionTimeZoneInvalid
 		}
 
-		template.ScheduledAt = utils.GetScheduledTransactionScheduledAt(time.Now().Unix(), location)
+		now := time.Now().Unix()
+		template.CreatedUnixTime = now
+		template.ScheduledAt = utils.GetScheduledTransactionScheduledAt(now, location)
 
-		if templateCreateReq.ScheduledStartDate != nil {
-			startTime, err := utils.ParseFromLongDateFirstTimeInTimezone(*templateCreateReq.ScheduledStartDate, location)
+		// start / end date and "after N times" (fork change)
+		totalCount := int32(0)
 
-			if err != nil {
-				return nil, err
-			}
-
-			startUnixTime := startTime.Unix()
-			template.ScheduledStartTime = &startUnixTime
+		if templateCreateReq.ScheduledTotalCount != nil {
+			totalCount = *templateCreateReq.ScheduledTotalCount
 		}
 
-		if templateCreateReq.ScheduledEndDate != nil {
-			endTime, err := utils.ParseFromLongDateLastTimeInTimezone(*templateCreateReq.ScheduledEndDate, location)
+		err = a.setScheduledTemplateDatesAndCount(template, templateCreateReq.ScheduledStartDate, templateCreateReq.ScheduledEndDate, totalCount, location, now)
 
-			if err != nil {
-				return nil, err
-			}
-
-			endUnixTime := endTime.Unix()
-			template.ScheduledEndTime = &endUnixTime
+		if err != nil {
+			return nil, err
 		}
 
-		if template.ScheduledStartTime != nil && template.ScheduledEndTime != nil && *template.ScheduledStartTime > *template.ScheduledEndTime {
-			return nil, errs.ErrScheduledTransactionTemplateStartDataLaterThanEndDate
-		}
+		// everything up to now is handled when the schedule is saved: past dates are added only if the user ticked them (fork addition)
+		template.ScheduledPostedUntilTime = &now
 	}
 
 	return template, nil

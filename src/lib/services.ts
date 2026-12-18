@@ -147,7 +147,9 @@ import type {
     TransactionTemplateMoveRequest,
     TransactionTemplateDeleteRequest,
     TransactionTemplateInfoResponse,
-    ScheduledTransactionOccurrenceResponse
+    ScheduledTransactionOccurrenceResponse,
+    ScheduledTransactionPreviewRequest,
+    ScheduledTransactionPreviewResponse
 } from '@/models/transaction_template.ts';
 import type {
     InsightsExplorerCreateRequest,
@@ -919,6 +921,9 @@ export default {
     },
     getScheduledTransactionsInMonth: ({ year, month }: { year: number, month: number }): ApiResponsePromise<ScheduledTransactionOccurrenceResponse[]> => {
         return axios.get<ApiResponse<ScheduledTransactionOccurrenceResponse[]>>(`v1/transaction/templates/schedules/by_month.json?year=${year}&month=${month}`);
+    },
+    previewScheduledTransaction: (req: ScheduledTransactionPreviewRequest): ApiResponsePromise<ScheduledTransactionPreviewResponse> => { // fork addition
+        return axios.post<ApiResponse<ScheduledTransactionPreviewResponse>>('v1/transaction/templates/schedules/preview.json', req);
     },
     getTransactionTemplate: ({ id }: { id: string }): ApiResponsePromise<TransactionTemplateInfoResponse> => {
         return axios.get<ApiResponse<TransactionTemplateInfoResponse>>('v1/transaction/templates/get.json?id=' + id);

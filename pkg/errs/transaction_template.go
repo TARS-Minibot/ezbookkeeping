@@ -12,4 +12,9 @@ var (
 	ErrTransactionTemplateHasTooManyTags                     = NewNormalError(NormalSubcategoryTemplate, 5, http.StatusBadRequest, "transaction template has too many tags")
 	ErrScheduledTransactionTemplateStartDataLaterThanEndDate = NewNormalError(NormalSubcategoryTemplate, 6, http.StatusBadRequest, "scheduled transaction start date is later than end time")
 	ErrScheduledTransactionStartDateRequired                 = NewNormalError(NormalSubcategoryTemplate, 7, http.StatusBadRequest, "scheduled transaction start date is required")
+
+	// fork additions
+	ErrScheduledTransactionTotalCountInvalid = NewNormalError(NormalSubcategoryTemplate, 8, http.StatusBadRequest, "scheduled transaction number of times is invalid")
+	ErrScheduledTransactionPastTimeInvalid   = NewNormalError(NormalSubcategoryTemplate, 9, http.StatusBadRequest, "scheduled transaction past date is invalid")
+	ErrScheduledTransactionTooManyPastTimes  = NewNormalError(NormalSubcategoryTemplate, 10, http.StatusBadRequest, "scheduled transaction has too many past dates")
 )

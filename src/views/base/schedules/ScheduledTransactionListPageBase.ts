@@ -177,6 +177,15 @@ export function useScheduledTransactionListPageBase() {
         }
     }
 
+    // fork addition: "4 of 12 done" for a schedule that ends after a number of times
+    function getDisplayScheduleProgress(template: TransactionTemplate): string {
+        if (!template.scheduledTotalCount || template.scheduledPassedCount === undefined) {
+            return '';
+        }
+
+        return tt('format.misc.scheduleProgress', { count: template.scheduledPassedCount, totalCount: template.scheduledTotalCount });
+    }
+
     function getDisplayNextScheduledTime(template: TransactionTemplate): string {
         return template.nextScheduledTime ? tt('format.misc.nextPostingTime', {
             time: formatDateTimeToLongDate(parseDateTimeFromUnixTime(template.nextScheduledTime))
@@ -208,6 +217,7 @@ export function useScheduledTransactionListPageBase() {
         moveScheduledTransaction,
         saveScheduledTransactionDisplayOrders,
         getDisplayFrequency,
-        getDisplayNextScheduledTime
+        getDisplayNextScheduledTime,
+        getDisplayScheduleProgress
     };
 }
