@@ -94,6 +94,9 @@
                         <div class="display-flex" style="gap: 6px; flex-wrap: wrap">
                             <f7-chip color="orange" :text="tt('Possible Duplicate')" v-if="row.possibleDuplicate"></f7-chip>
                             <f7-chip color="red" :text="tt('Needs details')" v-if="!row.valid"></f7-chip>
+                            <f7-chip :text="tt('Receipt attached')" v-if="rowPageFiles.has(row.index)">
+                                <template #media><f7-icon f7="paperclip" size="14px"></f7-icon></template>
+                            </f7-chip>
                             <f7-link :text="tt('Edit')" @click.stop.prevent="editRow(row)"></f7-link>
                         </div>
                     </template>
@@ -147,8 +150,25 @@
                                    @update:model-value="setEditingRowDestinationAccount">
         </list-item-selection-popup>
 
+        <number-pad-sheet :min-value="TRANSACTION_MIN_AMOUNT"
+                          :max-value="TRANSACTION_MAX_AMOUNT"
+                          :currency="editingRowCurrency"
+                          :hint="tt('Amount')"
+                          v-model:show="showAmountSheet"
+                          :model-value="editingRow?.sourceAmount ?? 0"
+                          @update:model-value="setEditingRowAmount">
+        </number-pad-sheet>
+        <date-time-selection-sheet :timezone-utc-offset="editingRow?.utcOffset ?? 0"
+                                   v-model:show="showDateTimeSheet"
+                                   :model-value="editingRow?.time ?? 0"
+                                   @update:model-value="setEditingRowTime">
+        </date-time-selection-sheet>
+
         <f7-actions close-by-outside-click close-on-escape :opened="showEditActions" @actions:closed="showEditActions = false">
             <f7-actions-group>
+                <f7-actions-button @click="showAmountSheet = true">{{ tt('Change Amount') }}</f7-actions-button>
+                <f7-actions-button @click="showDateTimeSheet = true">{{ tt('Change Date & Time') }}</f7-actions-button>
+                <f7-actions-button @click="editRowDescription">{{ tt('Change Description') }}</f7-actions-button>
                 <f7-actions-button @click="showCategoryPopup = true" v-if="editingRow && editingRow.type !== TransactionType.ModifyBalance">{{ tt('Change Category') }}</f7-actions-button>
                 <f7-actions-button @click="showAccountPopup = true">{{ editingRow?.type === TransactionType.Transfer ? tt('Change Source Account') : tt('Change Account') }}</f7-actions-button>
                 <f7-actions-button @click="showDestinationAccountPopup = true" v-if="editingRow?.type === TransactionType.Transfer">{{ tt('Change Destination Account') }}</f7-actions-button>
@@ -177,8 +197,10 @@ import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useTransactionTagsStore } from '@/stores/transactionTag.ts';
 import { useTransactionsStore } from '@/stores/transaction.ts';
 import { useUserStore } from '@/stores/user.ts';
+import { useSettingsStore } from '@/stores/setting.ts';
 
 import { TransactionType } from '@/core/transaction.ts';
+import { TRANSACTION_MIN_AMOUNT, TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import { ImageUploadQualityType } from '@/core/image.ts';
 import { KnownFileType } from '@/core/file.ts';
 import { ImportTransaction } from '@/models/imported_transaction.ts';
@@ -192,9 +214,11 @@ import { compressJpgImageByQuality } from '@/lib/ui/common.ts';
 import { isEnableAnimate } from '@/lib/settings.ts';
 import {
     applyStatementAccount,
+    checkPossibleDuplicate,
     buildStatementAdditionalPrompt,
     expandReceiptAndStatementFiles,
-    selectRowsAndMarkPossibleDuplicates
+    selectRowsAndMarkPossibleDuplicates,
+    shouldAttachScannedPage
 } from '@/lib/statement_import.ts';
 
 // Receipts and statements (fork addition): read photos, screenshots and PDF files with AI on the phone,
@@ -212,13 +236,14 @@ const props = defineProps<{
 }>();
 
 const { tt, te, formatDateTimeToShortDate, formatAmountToLocalizedNumeralsWithCurrency } = useI18n();
-const { showToast, showAlert, showConfirm } = useI18nUIComponents();
+const { showToast, showAlert, showConfirm, showPrompt } = useI18nUIComponents();
 
 const accountsStore = useAccountsStore();
 const transactionCategoriesStore = useTransactionCategoriesStore();
 const transactionTagsStore = useTransactionTagsStore();
 const transactionsStore = useTransactionsStore();
 const userStore = useUserStore();
+const settingsStore = useSettingsStore();
 
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
 
@@ -239,12 +264,18 @@ const showEditActions = ref<boolean>(false);
 const showCategoryPopup = ref<boolean>(false);
 const showAccountPopup = ref<boolean>(false);
 const showDestinationAccountPopup = ref<boolean>(false);
+const showAmountSheet = ref<boolean>(false);
+const showDateTimeSheet = ref<boolean>(false);
+
+// receipts only: the scanned page each receipt row was read from (by row index), attached when the row is added
+const rowPageFiles = ref<Map<number, File>>(new Map());
 
 let cancelRecognizingUuid: string = '';
 
 const statementAccountOptions = computed<IdAndName[]>(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
 const statementAccount = computed(() => statementAccountId.value ? accountsStore.allAccountsMap[statementAccountId.value] : undefined);
 const selectedRows = computed<ImportTransaction[]>(() => rows.value.filter(row => row.selected && row.valid));
+const editingRowCurrency = computed<string>(() => editingRow.value ? getRowCurrency(editingRow.value) : userStore.currentUserDefaultCurrency);
 
 const editingRowCategoryOptions = computed<IdAndName[]>(() => {
     const row = editingRow.value;
@@ -365,6 +396,7 @@ async function recognize(): Promise<void> {
 
     const additionalPrompt = buildStatementAdditionalPrompt(statementAccount.value, undefined);
     const allRows: ImportTransaction[] = [];
+    const pageFiles = new Map<number, File>();
     let lastError: unknown = null;
 
     for (const file of imageFiles.value) {
@@ -374,6 +406,10 @@ async function recognize(): Promise<void> {
 
         try {
             const fileRows = await recognizeFile(file, additionalPrompt);
+
+            if (shouldAttachScannedPage(fileRows.length, statementAccount.value)) {
+                pageFiles.set(allRows.length, file);
+            }
 
             for (const row of fileRows) {
                 row.index = allRows.length;
@@ -404,6 +440,7 @@ async function recognize(): Promise<void> {
     const duplicateCount = await selectRowsAndMarkPossibleDuplicates(allRows);
 
     rows.value = allRows;
+    rowPageFiles.value = pageFiles;
     step.value = 'review';
 
     if (duplicateCount > 0) {
@@ -425,6 +462,7 @@ function cancelRecognize(): void {
 function startOver(): void {
     showConfirm('Are you sure you want to discard the transactions found?', () => {
         rows.value = [];
+        rowPageFiles.value = new Map();
         step.value = 'chooseFiles';
     });
 }
@@ -465,6 +503,7 @@ function setEditingRowAccount(accountId: string): void {
         editingRow.value.sourceAccountId = accountId;
         editingRow.value.actualSourceAccountName = accountsStore.allAccountsMap[accountId]?.name ?? '';
         refreshEditingRow();
+        recheckPossibleDuplicate(editingRow.value);
     }
 }
 
@@ -478,10 +517,88 @@ function setEditingRowDestinationAccount(accountId: string): void {
         }
 
         refreshEditingRow();
+        recheckPossibleDuplicate(editingRow.value);
     }
 }
 
-function importSelected(): void {
+function setEditingRowAmount(amount: number): void {
+    const row = editingRow.value;
+
+    if (!row) {
+        return;
+    }
+
+    // a transfer whose two amounts were the same keeps them the same
+    if (row.type === TransactionType.Transfer && row.destinationAmount === row.sourceAmount) {
+        row.destinationAmount = amount;
+    }
+
+    row.sourceAmount = amount;
+    refreshEditingRow();
+    recheckPossibleDuplicate(row);
+}
+
+function setEditingRowTime(unixTime: number): void {
+    const row = editingRow.value;
+
+    if (!row) {
+        return;
+    }
+
+    row.time = unixTime;
+    refreshEditingRow();
+    recheckPossibleDuplicate(row);
+}
+
+function editRowDescription(): void {
+    const row = editingRow.value;
+
+    if (!row) {
+        return;
+    }
+
+    showPrompt('Description', row.comment, value => {
+        row.comment = (value ?? '').trim();
+        refreshEditingRow();
+    });
+}
+
+// after the amount, date or account of a row changes, it may now look like (or no longer look like) an existing transaction
+function recheckPossibleDuplicate(row: ImportTransaction): void {
+    checkPossibleDuplicate(row).then(isDuplicate => {
+        const wasDuplicate = row.possibleDuplicate;
+        row.possibleDuplicate = isDuplicate;
+
+        if (isDuplicate && !wasDuplicate) {
+            row.selected = false;
+        } else if (!isDuplicate && wasDuplicate && row.valid) {
+            row.selected = true;
+        }
+    });
+}
+
+// receipts only: uploads the scanned page of each ticked receipt row, so it is attached when the row is added.
+// A row keeps its picture id, so trying again after an error does not upload the page twice.
+async function uploadReceiptPages(transactions: ImportTransaction[]): Promise<void> {
+    const quality = ImageUploadQualityType.valueOf(settingsStore.appSettings.transactionPictureQuality) ?? ImageUploadQualityType.Default;
+
+    for (const row of transactions) {
+        const pageFile = rowPageFiles.value.get(row.index);
+
+        if (!pageFile || row.pictureIds.length) {
+            continue;
+        }
+
+        const blob = await compressJpgImageByQuality(pageFile, quality);
+        const pictureInfo = await transactionsStore.uploadTransactionPicture({
+            pictureFile: KnownFileType.JPG.createFileFromBlob(blob, 'image')
+        });
+
+        row.pictureIds = [pictureInfo.pictureId];
+    }
+}
+
+async function importSelected(): Promise<void> {
     const transactions = selectedRows.value;
 
     if (!transactions.length || importing.value) {
@@ -489,6 +606,15 @@ function importSelected(): void {
     }
 
     importing.value = true;
+
+    try {
+        await uploadReceiptPages(transactions);
+    } catch (error) {
+        importing.value = false;
+        const reason = (error as { message?: string } | null)?.message;
+        showAlert(tt('Unable to attach the receipt. Please try again.') + (reason ? `\n(${te(reason)})` : ''));
+        return;
+    }
 
     transactionsStore.importTransactions({
         transactions: transactions,
@@ -531,10 +657,13 @@ function getDisplayDate(row: ImportTransaction): string {
     return formatDateTimeToShortDate(parseDateTimeFromUnixTimeWithTimezoneOffset(row.time, row.utcOffset));
 }
 
-function getDisplayAmount(row: ImportTransaction): string {
+function getRowCurrency(row: ImportTransaction): string {
     const account = row.sourceAccountId ? accountsStore.allAccountsMap[row.sourceAccountId] : undefined;
-    const currency = account?.currency || row.originalSourceAccountCurrency || userStore.currentUserDefaultCurrency;
-    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(row.sourceAmount), currency);
+    return account?.currency || row.originalSourceAccountCurrency || userStore.currentUserDefaultCurrency;
+}
+
+function getDisplayAmount(row: ImportTransaction): string {
+    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(row.sourceAmount), getRowCurrency(row));
 }
 
 function getAmountClass(row: ImportTransaction): string {

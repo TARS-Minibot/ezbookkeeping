@@ -3019,6 +3019,13 @@ func (a *TransactionsApi) TransactionImportHandler(c *core.WebContext) (any, *er
 		newTransactionTagIdsMap[i] = tagIds
 	}
 
+	newTransactionPictureIdsMap, allPictureIds, pictureErr := parseImportTransactionPictureIds(transactionImportReq.Transactions)
+
+	if pictureErr != nil {
+		log.Warnf(c, "[transactions.TransactionImportHandler] picture ids of imported transactions are invalid, because %s", pictureErr.Error())
+		return nil, pictureErr
+	}
+
 	user, err := a.users.GetUserById(c, uid)
 
 	if err != nil {
@@ -3031,6 +3038,23 @@ func (a *TransactionsApi) TransactionImportHandler(c *core.WebContext) (any, *er
 
 	if user.FeatureRestriction.Contains(core.USER_FEATURE_RESTRICTION_TYPE_IMPORT_TRANSACTION) {
 		return nil, errs.ErrNotPermittedToPerformThisAction
+	}
+
+	// fork addition: scanned receipts are imported with their page image attached, which must be an unused upload of this user
+	if len(allPictureIds) > 0 {
+		pictureInfos, err := a.transactionPictures.GetNewPictureInfosByPictureIds(c, uid, allPictureIds)
+
+		if err != nil {
+			log.Errorf(c, "[transactions.TransactionImportHandler] failed to get transactions pictures for user \"uid:%d\", because %s", uid, err.Error())
+			return nil, errs.Or(err, errs.ErrOperationFailed)
+		}
+
+		notExistsPictureIds := utils.Int64SliceMinus(allPictureIds, a.transactionPictures.GetTransactionPictureIds(pictureInfos))
+
+		if len(notExistsPictureIds) > 0 {
+			log.Errorf(c, "[transactions.TransactionImportHandler] some pictures \"ids:%s\" does not exists for user \"uid:%d\"", strings.Join(utils.Int64ArrayToStringArray(notExistsPictureIds), ","), uid)
+			return nil, errs.ErrTransactionPictureNotFound
+		}
 	}
 
 	newTransactions := make([]*models.Transaction, len(transactionImportReq.Transactions))
@@ -3084,7 +3108,7 @@ func (a *TransactionsApi) TransactionImportHandler(c *core.WebContext) (any, *er
 	}
 
 	for i := 0; i < len(newTransactions); i++ {
-		err = a.transactions.CreateTransaction(c, newTransactions[i], newTransactionTagIdsMap[i], nil)
+		err = a.transactions.CreateTransaction(c, newTransactions[i], newTransactionTagIdsMap[i], newTransactionPictureIdsMap[i])
 
 		if err != nil {
 			result.Finished = true
@@ -3107,6 +3131,41 @@ func (a *TransactionsApi) TransactionImportHandler(c *core.WebContext) (any, *er
 	log.Infof(c, "[transactions.TransactionImportHandler] user \"uid:%d\" has imported %d of %d transactions", uid, result.ImportedCount, result.TotalCount)
 
 	return result, nil
+}
+
+// parseImportTransactionPictureIds (fork addition) reads the picture ids of every imported transaction.
+// It returns the ids by transaction index and all ids together; a picture can belong to one transaction only.
+func parseImportTransactionPictureIds(transactionCreateReqs []*models.TransactionCreateRequest) (map[int][]int64, []int64, *errs.Error) {
+	pictureIdsMap := make(map[int][]int64, len(transactionCreateReqs))
+	allPictureIds := make([]int64, 0)
+	usedPictureIds := make(map[int64]bool)
+
+	for i := 0; i < len(transactionCreateReqs); i++ {
+		pictureIds, err := utils.StringArrayToInt64Array(transactionCreateReqs[i].PictureIds)
+
+		if err != nil {
+			return nil, nil, errs.ErrTransactionPictureIdInvalid
+		}
+
+		if len(pictureIds) > models.MaximumPicturesCountOfTransaction {
+			return nil, nil, errs.ErrTransactionHasTooManyPictures
+		}
+
+		for _, pictureId := range pictureIds {
+			if pictureId <= 0 || usedPictureIds[pictureId] {
+				return nil, nil, errs.ErrTransactionPictureIdInvalid
+			}
+
+			usedPictureIds[pictureId] = true
+			allPictureIds = append(allPictureIds, pictureId)
+		}
+
+		if len(pictureIds) > 0 {
+			pictureIdsMap[i] = pictureIds
+		}
+	}
+
+	return pictureIdsMap, allPictureIds, nil
 }
 
 // TransactionImportProcessHandler returns the process of specified transaction import task by request parameters for current user

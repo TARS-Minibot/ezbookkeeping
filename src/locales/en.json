@@ -3238,5 +3238,10 @@
     "Change Account": "Change Account",
     "Change Source Account": "Change Source Account",
     "Change Destination Account": "Change Destination Account",
+    "Change Amount": "Change Amount",
+    "Change Date & Time": "Change Date & Time",
+    "Change Description": "Change Description",
+    "Receipt attached": "Receipt attached",
+    "Unable to attach the receipt. Please try again.": "Unable to attach the receipt. Please try again.",
     "Click to close": "Click to close"
 }
