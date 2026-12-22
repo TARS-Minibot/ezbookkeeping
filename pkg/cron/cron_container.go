@@ -87,6 +87,9 @@ func (c *CronJobSchedulerContainer) registerAllJobs(ctx core.Context, config *se
 
 	// instalment plans need their due payments added, so this job is always on (fork addition)
 	Container.registerIntervalJob(ctx, PostDueInstalmentPaymentsJob)
+
+	// the "due tomorrow" push notification (fork addition)
+	Container.registerIntervalJob(ctx, SendDueRemindersJob)
 }
 
 func (c *CronJobSchedulerContainer) registerIntervalJob(ctx core.Context, job *CronJob) {

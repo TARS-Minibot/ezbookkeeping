@@ -21,6 +21,8 @@ type MCPQueryAllAccountsResponse struct {
 	ReceivableAccounts           []string `json:"receivableAccounts,omitempty" jsonschema_description:"List of receivable account names"`
 	CertificateOfDepositAccounts []string `json:"certificateOfDepositAccounts,omitempty" jsonschema_description:"List of certificate of deposit account names"`
 	InvestmentAccounts           []string `json:"investmentAccounts,omitempty" jsonschema_description:"List of investment account names"`
+	EWalletAccounts              []string `json:"eWalletAccounts,omitempty" jsonschema_description:"List of e-wallet account names"`              // fork addition
+	BNPLAccounts                 []string `json:"bnplAccounts,omitempty" jsonschema_description:"List of buy now pay later (BNPL) account names"` // fork addition
 }
 
 type mcpQueryAllAccountsToolHandler struct{}
@@ -150,6 +152,18 @@ func (h *mcpQueryAllAccountsToolHandler) createNewMCPQueryAllAccountsResponse(c 
 			}
 
 			response.InvestmentAccounts = append(response.InvestmentAccounts, account.Name)
+		} else if account.Category == models.ACCOUNT_CATEGORY_E_WALLET {
+			if response.EWalletAccounts == nil {
+				response.EWalletAccounts = make([]string, 0)
+			}
+
+			response.EWalletAccounts = append(response.EWalletAccounts, account.Name)
+		} else if account.Category == models.ACCOUNT_CATEGORY_BNPL {
+			if response.BNPLAccounts == nil {
+				response.BNPLAccounts = make([]string, 0)
+			}
+
+			response.BNPLAccounts = append(response.BNPLAccounts, account.Name)
 		}
 	}
 

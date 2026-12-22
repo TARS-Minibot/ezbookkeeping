@@ -26,6 +26,7 @@ import ChartColorSchemeSettingsPage from '@/views/mobile/settings/ChartColorSche
 import AccountCategoryDisplayOrderSettingsPage from '@/views/mobile/settings/AccountCategoryDisplayOrderSettingsPage.vue';
 import ApplicationCloudSyncSettingsPage from '@/views/mobile/settings/ApplicationCloudSyncSettingsPage.vue';
 import BrowserCacheSettingPage from '@/views/mobile/settings/BrowserCacheSettingPage.vue';
+import NotificationSettingPage from '@/views/mobile/settings/NotificationSettingPage.vue';
 import AccountFilterSettingsPage from '@/views/mobile/settings/AccountFilterSettingsPage.vue';
 import CategoryFilterSettingsPage from '@/views/mobile/settings/CategoryFilterSettingsPage.vue';
 import TransactionTagFilterSettingsPage from '@/views/mobile/settings/TransactionTagFilterSettingsPage.vue';
@@ -269,6 +270,11 @@ const routes: Router.RouteParameters[] = [
     {
         path: '/settings/browser_caches',
         async: asyncResolve(BrowserCacheSettingPage),
+        beforeEnter: [checkLogin]
+    },
+    {
+        path: '/settings/notifications', // fork addition
+        async: asyncResolve(NotificationSettingPage),
         beforeEnter: [checkLogin]
     },
     {

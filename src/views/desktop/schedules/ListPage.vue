@@ -147,6 +147,8 @@
                                                         <span>{{ getDisplayFrequency(element) }}</span>
                                                         <span class="mx-1" v-if="element.nextScheduledTime">·</span>
                                                         <span v-if="element.nextScheduledTime">{{ getDisplayNextScheduledTime(element) }}</span>
+                                                        <span class="mx-1" v-if="element.scheduledTotalCount">·</span>
+                                                        <span v-if="element.scheduledTotalCount">{{ getDisplayScheduleProgress(element) }}</span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -283,7 +285,8 @@ const {
     loadScheduledTransactionCalendar,
     saveScheduledTransactionDisplayOrders,
     getDisplayFrequency,
-    getDisplayNextScheduledTime
+    getDisplayNextScheduledTime,
+    getDisplayScheduleProgress
 } = useScheduledTransactionListPageBase();
 
 const hoveredTemplateId = ref<string>('');

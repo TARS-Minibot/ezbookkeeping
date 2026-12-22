@@ -42,3 +42,15 @@ var PostDueInstalmentPaymentsJob = &CronJob{
 		return services.Transactions.PostDueInstalmentPayments(c, time.Now().Unix())
 	},
 }
+
+// SendDueRemindersJob represents the cron job which sends the "due tomorrow" push notification in the evening (fork addition)
+var SendDueRemindersJob = &CronJob{
+	Name:        "SendDueReminders",
+	Description: "Send the \"due tomorrow\" push notification in the evening.",
+	Period: CronJobEvery15MinutesPeriod{
+		Second: 50,
+	},
+	Run: func(c *core.CronContext) error {
+		return services.PushNotifications.SendDueReminders(c, time.Now().Unix())
+	},
+}

@@ -309,7 +309,23 @@
                                         :no-data-text="tt('No limit')"
                                         v-model="transaction.scheduledStartDate" />
                                 </v-col>
+                                <!-- fork change: Ends never / on a date / after a number of times -->
                                 <v-col cols="12" md="6" v-if="type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type">
+                                    <v-select
+                                        item-title="displayName"
+                                        item-value="value"
+                                        persistent-placeholder
+                                        :readonly="mode === TransactionEditPageMode.View"
+                                        :disabled="loading || submitting || recognizing"
+                                        :label="tt('Ends')"
+                                        :items="allEndingModes"
+                                        :hint="displayProgress"
+                                        :persistent-hint="!!displayProgress"
+                                        :model-value="endingMode"
+                                        @update:model-value="setEndingMode"
+                                    />
+                                </v-col>
+                                <v-col cols="12" md="6" v-if="type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type && endingMode === ScheduleEndingMode.OnDate">
                                     <date-select
                                         :readonly="mode === TransactionEditPageMode.View"
                                         :disabled="loading || submitting || recognizing"
@@ -317,6 +333,34 @@
                                         :label="tt('End Date')"
                                         :no-data-text="tt('No limit')"
                                         v-model="transaction.scheduledEndDate" />
+                                </v-col>
+                                <v-col cols="12" md="6" v-if="type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type && endingMode === ScheduleEndingMode.AfterTimes">
+                                    <v-text-field
+                                        type="number"
+                                        persistent-placeholder
+                                        :min="1"
+                                        :max="SCHEDULE_MAX_TOTAL_COUNT"
+                                        :readonly="mode === TransactionEditPageMode.View"
+                                        :disabled="loading || submitting || recognizing"
+                                        :label="tt('Number of Times')"
+                                        :hint="displayCountEndDate"
+                                        :persistent-hint="!!displayCountEndDate"
+                                        :model-value="transaction.scheduledTotalCount"
+                                        @update:model-value="setTotalCount"
+                                    />
+                                </v-col>
+                                <!-- fork addition: the schedule's dates that are already in the past, and how many of them will be added -->
+                                <v-col cols="12" md="6" v-if="type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type && mode !== TransactionEditPageMode.View && pastDates.items.length > 0">
+                                    <v-text-field
+                                        readonly
+                                        persistent-placeholder
+                                        class="cursor-pointer"
+                                        append-inner-icon="mdi-menu-down"
+                                        :disabled="loading || submitting || recognizing"
+                                        :label="tt('Past Dates')"
+                                        :model-value="displayPastDatesSummary"
+                                        @click="openScheduledPastDatesFromRow"
+                                    />
                                 </v-col>
                                 <v-col cols="12" md="12" v-if="type === TransactionEditPageType.Transaction">
                                     <v-select
@@ -572,6 +616,7 @@
 
     <confirm-dialog ref="confirmDialog"/>
     <instalment-settle-dialog ref="instalmentSettleDialog"/>
+    <scheduled-past-dates-dialog ref="scheduledPastDatesDialog"/>
     <input ref="pictureInput" type="file" style="display: none" :accept="SUPPORTED_IMAGE_EXTENSIONS" @change="onUploadPicture($event)" />
 </template>
 
@@ -580,11 +625,17 @@ import MapView from '@/components/common/MapView.vue';
 import MapPlaceSearch from '@/components/common/MapPlaceSearch.vue';
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
 import InstalmentSettleDialog from './InstalmentSettleDialog.vue';
+import ScheduledPastDatesDialog from '@/components/desktop/ScheduledPastDatesDialog.vue';
 
 import { ref, computed, useTemplateRef, watch, nextTick } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useTransactionInstalmentBase } from '@/views/base/transactions/TransactionInstalmentBase.ts';
+import {
+    ScheduleEndingMode,
+    SCHEDULE_MAX_TOTAL_COUNT,
+    useScheduledTransactionEndingBase
+} from '@/views/base/transactions/ScheduledTransactionEndingBase.ts';
 import {
     TransactionEditPageMode,
     TransactionEditPageType,
@@ -675,6 +726,7 @@ interface TransactionEditResponse {
 type MapViewType = InstanceType<typeof MapView>;
 type ConfirmDialogType = InstanceType<typeof ConfirmDialog>;
 type InstalmentSettleDialogType = InstanceType<typeof InstalmentSettleDialog>;
+type ScheduledPastDatesDialogType = InstanceType<typeof ScheduledPastDatesDialog>;
 
 const props = defineProps<{
     type: TransactionEditPageType;
@@ -762,6 +814,25 @@ const {
     loadInstalmentPlan
 } = useTransactionInstalmentBase();
 
+// fork addition: how a schedule ends, and its past dates
+const {
+    endingMode,
+    allEndingModes,
+    displayCountEndDate,
+    displayProgress,
+    pastDates,
+    pastDatesTicked,
+    displayPastDatesSummary,
+    initEndingMode,
+    setEndingMode,
+    setTotalCount,
+    choosePastTimes,
+    getPastDatesSaveDecision,
+    setPastTimesToAdd,
+    afterScheduleSaved,
+    getSavedMessage
+} = useScheduledTransactionEndingBase(transaction, () => (mode.value === TransactionEditPageMode.Edit && editId.value) ? editId.value : '');
+
 const settingsStore = useSettingsStore();
 const userStore = useUserStore();
 const accountsStore = useAccountsStore();
@@ -775,6 +846,7 @@ const desktopPageStore = useDesktopPageStore();
 const map = useTemplateRef<MapViewType>('map');
 const confirmDialog = useTemplateRef<ConfirmDialogType>('confirmDialog');
 const instalmentSettleDialog = useTemplateRef<InstalmentSettleDialogType>('instalmentSettleDialog');
+const scheduledPastDatesDialog = useTemplateRef<ScheduledPastDatesDialogType>('scheduledPastDatesDialog');
 const pictureInput = useTemplateRef<HTMLInputElement>('pictureInput');
 
 let resolveFunc: ((response?: TransactionEditResponse) => void) | null = null;
@@ -965,6 +1037,8 @@ function open(options: TransactionEditOptions): Promise<TransactionEditResponse 
             }
         }
 
+        initEndingMode();
+
         if (options.autoUploadPicture) {
             uploadPicture(options.autoUploadPicture);
         }
@@ -1086,28 +1160,31 @@ function save(afterAction: AfterSaveAction): void {
             doSubmit();
         }
     } else if (props.type === TransactionEditPageType.Template && (mode.value === TransactionEditPageMode.Add || mode.value === TransactionEditPageMode.Edit)) {
+        const template = transaction.value as TransactionTemplate;
+
+        if (template.templateType !== TemplateType.Schedule.type) {
+            saveTemplate();
+            return;
+        }
+
+        // fork addition: a schedule with past dates that have not been added asks which of them to add first
         submitting.value = true;
 
-        transactionTemplatesStore.saveTemplateContent({
-            template: transaction.value as TransactionTemplate,
-            isEdit: mode.value === TransactionEditPageMode.Edit,
-            clientSessionId: clientSessionId.value
-        }).then(() => {
+        getPastDatesSaveDecision(mode.value === TransactionEditPageMode.Edit).then(decision => {
             submitting.value = false;
 
-            if (resolveFunc) {
-                if (mode.value === TransactionEditPageMode.Add) {
-                    resolveFunc({
-                        message: 'You have added a new template'
-                    });
-                } else if (mode.value === TransactionEditPageMode.Edit) {
-                    resolveFunc({
-                        message: 'You have saved this template'
-                    });
-                }
+            if (!decision.needConfirm) {
+                setPastTimesToAdd(decision.tickedTimes);
+                saveTemplate();
+                return;
             }
 
-            showState.value = false;
+            scheduledPastDatesDialog.value?.open(decision.pastDates.items, decision.pastDates.tooMany, decision.tickedTimes).then(tickedTimes => {
+                setPastTimesToAdd(tickedTimes);
+                saveTemplate();
+            }).catch(() => {
+                // cancelled: nothing is saved
+            });
         }).catch(error => {
             submitting.value = false;
 
@@ -1116,6 +1193,48 @@ function save(afterAction: AfterSaveAction): void {
             }
         });
     }
+}
+
+// the "Past Dates" field opens the tick list without saving
+function openScheduledPastDatesFromRow(): void {
+    if (mode.value === TransactionEditPageMode.View || loading.value || submitting.value || pastDates.value.items.length < 1) {
+        return;
+    }
+
+    scheduledPastDatesDialog.value?.open(pastDates.value.items, pastDates.value.tooMany, [...pastDatesTicked.value], true).then(tickedTimes => {
+        choosePastTimes(tickedTimes);
+    }).catch(() => {
+        // cancelled: the ticks stay as they were
+    });
+}
+
+function saveTemplate(): void {
+    const isEdit = mode.value === TransactionEditPageMode.Edit;
+    submitting.value = true;
+
+    transactionTemplatesStore.saveTemplateContent({
+        template: transaction.value as TransactionTemplate,
+        isEdit: isEdit,
+        clientSessionId: clientSessionId.value
+    }).then(() => {
+        submitting.value = false;
+
+        const addedCount = afterScheduleSaved();
+
+        if (resolveFunc) {
+            resolveFunc({
+                message: getSavedMessage(isEdit, addedCount)
+            });
+        }
+
+        showState.value = false;
+    }).catch(error => {
+        submitting.value = false;
+
+        if (!error.processed) {
+            desktopPageStore.addErrorToast(error);
+        }
+    });
 }
 
 function recognizeText(text: string): void {

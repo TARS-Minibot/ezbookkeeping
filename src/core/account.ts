@@ -28,12 +28,14 @@ export class AccountCategory implements TypeAndName {
     public static readonly Cash = new AccountCategory(1, 1, 'Cash', true, false, '1');
     public static readonly CheckingAccount = new AccountCategory(2, 2, 'Checking Account', true, false, '100');
     public static readonly SavingsAccount = new AccountCategory(8, 3, 'Savings Account', true, false, '100');
-    public static readonly CreditCard = new AccountCategory(3, 4, 'Credit Card', false, true, '100');
-    public static readonly VirtualAccount = new AccountCategory(4, 5, 'Virtual Account', true, false, '500');
-    public static readonly DebtAccount = new AccountCategory(5, 6, 'Debt Account', false, true, '600');
-    public static readonly Receivables = new AccountCategory(6, 7, 'Receivables', true, false, '700');
-    public static readonly CertificateOfDeposit = new AccountCategory(9, 8, 'Certificate of Deposit', true, false, '110');
-    public static readonly InvestmentAccount = new AccountCategory(7, 9, 'Investment Account', true, false, '800');
+    public static readonly EWallet = new AccountCategory(10, 4, 'E-Wallet', true, false, '1'); // fork addition
+    public static readonly CreditCard = new AccountCategory(3, 5, 'Credit Card', false, true, '100');
+    public static readonly BNPL = new AccountCategory(11, 6, 'BNPL', false, true, '600'); // fork addition: buy now pay later
+    public static readonly VirtualAccount = new AccountCategory(4, 7, 'Virtual Account', true, false, '500');
+    public static readonly DebtAccount = new AccountCategory(5, 8, 'Debt Account', false, true, '600');
+    public static readonly Receivables = new AccountCategory(6, 9, 'Receivables', true, false, '700');
+    public static readonly CertificateOfDeposit = new AccountCategory(9, 10, 'Certificate of Deposit', true, false, '110');
+    public static readonly InvestmentAccount = new AccountCategory(7, 11, 'Investment Account', true, false, '800');
 
     public static readonly Default = AccountCategory.Cash;
 

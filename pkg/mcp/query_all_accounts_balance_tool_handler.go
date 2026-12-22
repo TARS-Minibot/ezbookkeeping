@@ -23,6 +23,8 @@ type MCPQueryAllAccountsBalanceResponse struct {
 	ReceivableAccounts           []*MCPAccountBalanceInfo `json:"receivableAccounts,omitempty" jsonschema_description:"List of receivable account balances"`
 	CertificateOfDepositAccounts []*MCPAccountBalanceInfo `json:"certificateOfDepositAccounts,omitempty" jsonschema_description:"List of certificate of deposit account balances"`
 	InvestmentAccounts           []*MCPAccountBalanceInfo `json:"investmentAccounts,omitempty" jsonschema_description:"List of investment account balances"`
+	EWalletAccounts              []*MCPAccountBalanceInfo `json:"eWalletAccounts,omitempty" jsonschema_description:"List of e-wallet account balances"`                          // fork addition
+	BNPLAccounts                 []*MCPAccountBalanceInfo `json:"bnplAccounts,omitempty" jsonschema_description:"List of buy now pay later (BNPL) account outstanding balances"` // fork addition
 }
 
 // MCPAccountBalanceInfo defines the structure of account balance information
@@ -161,6 +163,18 @@ func (h *mcpQueryAllAccountsBalanceToolHandler) createNewMCPQueryAllAccountsBala
 			}
 
 			response.InvestmentAccounts = append(response.InvestmentAccounts, h.createNewMCPAccountBalanceInfo(account))
+		} else if account.Category == models.ACCOUNT_CATEGORY_E_WALLET {
+			if response.EWalletAccounts == nil {
+				response.EWalletAccounts = make([]*MCPAccountBalanceInfo, 0)
+			}
+
+			response.EWalletAccounts = append(response.EWalletAccounts, h.createNewMCPAccountBalanceInfo(account))
+		} else if account.Category == models.ACCOUNT_CATEGORY_BNPL {
+			if response.BNPLAccounts == nil {
+				response.BNPLAccounts = make([]*MCPAccountBalanceInfo, 0)
+			}
+
+			response.BNPLAccounts = append(response.BNPLAccounts, h.createNewMCPAccountBalanceInfo(account))
 		}
 	}
 

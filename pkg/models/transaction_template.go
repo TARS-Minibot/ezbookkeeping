@@ -38,6 +38,22 @@ const (
 	SCHEDULED_TRANSACTION_STATUS_EXPIRED  ScheduledTransactionStatus = 3
 )
 
+// Limits of scheduled transactions (fork addition)
+const (
+	// SCHEDULED_TRANSACTION_MAX_TOTAL_COUNT is the largest "after N times" a schedule can have
+	SCHEDULED_TRANSACTION_MAX_TOTAL_COUNT int32 = 600
+	// SCHEDULED_TRANSACTION_MAX_PAST_TIMES is the most past dates that can be listed or added when a schedule is saved
+	SCHEDULED_TRANSACTION_MAX_PAST_TIMES = 400
+	// SCHEDULED_TRANSACTION_MAX_CATCH_UP_PER_RUN is the most transactions one schedule adds in a single run of the scheduled job
+	SCHEDULED_TRANSACTION_MAX_CATCH_UP_PER_RUN = 100
+)
+
+// ScheduledTransactionOccurrence is one planned time of a scheduled transaction template, with the UTC day it was computed from (fork addition)
+type ScheduledTransactionOccurrence struct {
+	DayFirstUnixTimeInUTC int64
+	UnixTime              int64
+}
+
 // TransactionTemplate represents transaction template stored in database
 type TransactionTemplate struct {
 	TemplateId                 int64                            `xorm:"PK"`
@@ -66,6 +82,11 @@ type TransactionTemplate struct {
 	CreatedUnixTime            int64
 	UpdatedUnixTime            int64
 	DeletedUnixTime            int64
+	// ScheduledPostedUntilTime is the time up to which every planned transaction has been handled (added, or skipped by the user) (fork addition).
+	// It is nil only for schedules saved before this field existed, until the database update or the scheduled job fills it in.
+	ScheduledPostedUntilTime *int64
+	// ScheduledTotalCount is the "after N times" of the schedule, 0 means the schedule ends by its end date or never (fork addition)
+	ScheduledTotalCount int32 `xorm:"NOT NULL DEFAULT 0"`
 }
 
 // TransactionTemplateListRequest represents all parameters of transaction template list request
@@ -104,7 +125,29 @@ type TransactionTemplateCreateRequest struct {
 	ScheduledEndDate           *string                           `json:"scheduledEndDate" binding:"omitempty"`
 	ScheduledTimezoneName      *string                           `json:"timeZone" binding:"omitempty,min=3,max=100"`
 	ScheduledTimezoneUtcOffset *int16                            `json:"utcOffset" binding:"omitempty,min=-720,max=840"`
+	ScheduledTotalCount        *int32                            `json:"scheduledTotalCount" binding:"omitempty,min=0,max=600"` // fork addition
+	ScheduledPastTimesToAdd    []int64                           `json:"scheduledPastTimesToAdd" binding:"omitempty,max=400"`   // fork addition
 	ClientSessionId            string                            `json:"clientSessionId"`
+}
+
+// ScheduledTransactionPreviewRequest represents the schedule being edited, to list its past dates and work out its end date (fork addition)
+type ScheduledTransactionPreviewRequest struct {
+	TemplateId                 int64                            `json:"templateId,string" binding:"min=0"`
+	ScheduledFrequencyType     TransactionScheduleFrequencyType `json:"scheduledFrequencyType"`
+	ScheduledFrequency         string                           `json:"scheduledFrequency"`
+	ScheduledStartDate         *string                          `json:"scheduledStartDate" binding:"omitempty"`
+	ScheduledEndDate           *string                          `json:"scheduledEndDate" binding:"omitempty"`
+	ScheduledTotalCount        int32                            `json:"scheduledTotalCount" binding:"min=0,max=600"`
+	ScheduledTimezoneName      string                           `json:"timeZone" binding:"required,min=3,max=100"`
+	ScheduledTimezoneUtcOffset int16                            `json:"utcOffset" binding:"min=-720,max=840"`
+}
+
+// ScheduledTransactionPreviewResponse lists the past dates of a schedule that have not been added yet, and its end date (fork addition)
+type ScheduledTransactionPreviewResponse struct {
+	PastTimes        []int64 `json:"pastTimes"`
+	TooManyPastTimes bool    `json:"tooManyPastTimes"`
+	EndDate          *string `json:"endDate,omitempty"`
+	LastTime         *int64  `json:"lastTime,omitempty"`
 }
 
 // TransactionTemplateModifyNameRequest represents all parameters of transaction template name modification request
@@ -132,6 +175,8 @@ type TransactionTemplateModifyRequest struct {
 	ScheduledEndDate           *string                           `json:"scheduledEndDate" binding:"omitempty"`
 	ScheduledTimezoneName      *string                           `json:"timeZone" binding:"omitempty,min=3,max=100"`
 	ScheduledTimezoneUtcOffset *int16                            `json:"utcOffset" binding:"omitempty,min=-720,max=840"`
+	ScheduledTotalCount        *int32                            `json:"scheduledTotalCount" binding:"omitempty,min=0,max=600"` // fork addition
+	ScheduledPastTimesToAdd    []int64                           `json:"scheduledPastTimesToAdd" binding:"omitempty,max=400"`   // fork addition
 }
 
 // TransactionTemplateHideRequest represents all parameters of transaction template hiding request
@@ -168,6 +213,8 @@ type TransactionTemplateInfoResponse struct {
 	ScheduledStatus        ScheduledTransactionStatus        `json:"scheduledStatus,omitempty"`
 	NextScheduledTime      *int64                            `json:"nextScheduledTime,omitempty"`
 	ScheduledTimezoneName  string                            `json:"timeZone,omitempty"`
+	ScheduledTotalCount    int32                             `json:"scheduledTotalCount,omitempty"`  // fork addition
+	ScheduledPassedCount   *int32                            `json:"scheduledPassedCount,omitempty"` // fork addition
 	DisplayOrder           int32                             `json:"displayOrder"`
 	Hidden                 bool                              `json:"hidden"`
 }
@@ -243,7 +290,124 @@ func (t *TransactionTemplate) IsScheduledOnDate(transactionTime time.Time, frequ
 
 // GetScheduledTimes returns all planned times of the transaction template between the given time range
 func (t *TransactionTemplate) GetScheduledTimes(startTime, endTime int64, firstOnly bool) []int64 {
-	times := make([]int64, 0)
+	occurrences := t.GetScheduledOccurrences(startTime, endTime, firstOnly)
+	times := make([]int64, len(occurrences))
+
+	for i := 0; i < len(occurrences); i++ {
+		times[i] = occurrences[i].UnixTime
+	}
+
+	return times
+}
+
+// GetScheduledTimezone returns the timezone the schedule runs in (fork addition)
+func (t *TransactionTemplate) GetScheduledTimezone() *time.Location {
+	if len(t.ScheduledTimezoneName) > 0 {
+		if location, err := time.LoadLocation(t.ScheduledTimezoneName); err == nil {
+			return location
+		}
+	}
+
+	return time.FixedZone("Template Timezone", int(t.ScheduledTimezoneUtcOffset)*60)
+}
+
+// GetNthScheduledTime returns the planned time of the n-th transaction (starting from 1) counted from the start date,
+// ignoring the end date, or nil if there is no such time within a hundred years (fork addition)
+func (t *TransactionTemplate) GetNthScheduledTime(n int32) *int64 {
+	if n < 1 || t.ScheduledStartTime == nil {
+		return nil
+	}
+
+	unlimited := *t
+	unlimited.ScheduledEndTime = nil
+
+	found := int32(0)
+	chunkStart := *t.ScheduledStartTime
+	lastTime := time.Unix(*t.ScheduledStartTime, 0).AddDate(100, 0, 0).Unix()
+
+	for chunkStart < lastTime {
+		chunkEnd := time.Unix(chunkStart, 0).AddDate(1, 0, 0).Unix()
+
+		for _, scheduledTime := range unlimited.GetScheduledTimes(chunkStart, chunkEnd, false) {
+			found++
+
+			if found == n {
+				return &scheduledTime
+			}
+		}
+
+		chunkStart = chunkEnd
+	}
+
+	return nil
+}
+
+// GetScheduledPassedCount returns how many planned transactions are on or before the given time, counted from the start date (fork addition).
+// Dates the user chose not to add still count, because they happened.
+func (t *TransactionTemplate) GetScheduledPassedCount(now int64) int32 {
+	if t.ScheduledStartTime == nil || *t.ScheduledStartTime > now {
+		return 0
+	}
+
+	count := int32(len(t.GetScheduledTimes(*t.ScheduledStartTime, now+1, false)))
+
+	if t.ScheduledTotalCount > 0 && count > t.ScheduledTotalCount {
+		count = t.ScheduledTotalCount
+	}
+
+	return count
+}
+
+// GetScheduledPastOccurrencesNotHandled returns the planned times on or before now that have not been handled yet, oldest first (fork addition).
+// previous is the saved schedule when it is being edited, or nil when it is new. For an edited schedule, the times after its "posted until" time
+// have not been handled, and neither have the times before its old start date (when the start date is moved earlier).
+func (t *TransactionTemplate) GetScheduledPastOccurrencesNotHandled(previous *TransactionTemplate, now int64) []ScheduledTransactionOccurrence {
+	rangeStart := now + 1
+
+	if t.ScheduledStartTime != nil {
+		rangeStart = *t.ScheduledStartTime
+	} else if previous != nil && previous.ScheduledPostedUntilTime != nil {
+		rangeStart = *previous.ScheduledPostedUntilTime + 1
+	}
+
+	if rangeStart > now {
+		return make([]ScheduledTransactionOccurrence, 0)
+	}
+
+	occurrences := t.GetScheduledOccurrences(rangeStart, now+1, false)
+
+	if previous == nil {
+		return occurrences
+	}
+
+	// schedules saved before "posted until" existed are treated as handled up to now
+	postedUntil := now
+
+	if previous.ScheduledPostedUntilTime != nil {
+		postedUntil = *previous.ScheduledPostedUntilTime
+	}
+
+	previousStart := previous.CreatedUnixTime
+
+	if previous.ScheduledStartTime != nil {
+		previousStart = *previous.ScheduledStartTime
+	}
+
+	result := make([]ScheduledTransactionOccurrence, 0, len(occurrences))
+
+	for _, occurrence := range occurrences {
+		if occurrence.UnixTime > postedUntil || occurrence.UnixTime < previousStart {
+			result = append(result, occurrence)
+		}
+	}
+
+	return result
+}
+
+// GetScheduledOccurrences returns all planned times of the transaction template between the given time range [startTime, endTime),
+// each with the UTC day it was computed from (fork addition, split from GetScheduledTimes)
+func (t *TransactionTemplate) GetScheduledOccurrences(startTime, endTime int64, firstOnly bool) []ScheduledTransactionOccurrence {
+	times := make([]ScheduledTransactionOccurrence, 0)
 
 	if t.TemplateType != TRANSACTION_TEMPLATE_TYPE_SCHEDULE || t.ScheduledFrequencyType == TRANSACTION_SCHEDULE_FREQUENCY_TYPE_DISABLED || t.ScheduledFrequency == "" {
 		return times
@@ -287,7 +451,10 @@ func (t *TransactionTemplate) GetScheduledTimes(startTime, endTime int64, firstO
 			continue
 		}
 
-		times = append(times, transactionTime.Unix())
+		times = append(times, ScheduledTransactionOccurrence{
+			DayFirstUnixTimeInUTC: day.Unix(),
+			UnixTime:              transactionTime.Unix(),
+		})
 
 		if firstOnly {
 			break
@@ -387,6 +554,12 @@ func (t *TransactionTemplate) ToTransactionTemplateInfoResponse(serverUtcOffset 
 		response.ScheduledFrequency = &t.ScheduledFrequency
 		response.ScheduledAt = &t.ScheduledAt
 		response.ScheduledTimezoneName = t.ScheduledTimezoneName
+
+		if t.ScheduledTotalCount > 0 {
+			passedCount := t.GetScheduledPassedCount(now)
+			response.ScheduledTotalCount = t.ScheduledTotalCount
+			response.ScheduledPassedCount = &passedCount
+		}
 
 		templateTimezone := time.FixedZone("Template Timezone", int(t.ScheduledTimezoneUtcOffset)*60)
 

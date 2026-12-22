@@ -24,7 +24,12 @@ const (
 	ACCOUNT_CATEGORY_INVESTMENT             AccountCategory = 7
 	ACCOUNT_CATEGORY_SAVINGS_ACCOUNT        AccountCategory = 8
 	ACCOUNT_CATEGORY_CERTIFICATE_OF_DEPOSIT AccountCategory = 9
+	ACCOUNT_CATEGORY_E_WALLET               AccountCategory = 10 // fork addition: e-wallets such as Touch 'n Go, GrabPay, Boost
+	ACCOUNT_CATEGORY_BNPL                   AccountCategory = 11 // fork addition: buy now pay later, such as Atome, SPayLater
 )
+
+// ACCOUNT_CATEGORY_MAX is the highest valid account category
+const ACCOUNT_CATEGORY_MAX = ACCOUNT_CATEGORY_BNPL
 
 var assetAccountCategory = map[AccountCategory]bool{
 	ACCOUNT_CATEGORY_CASH:                   true,
@@ -36,6 +41,8 @@ var assetAccountCategory = map[AccountCategory]bool{
 	ACCOUNT_CATEGORY_INVESTMENT:             true,
 	ACCOUNT_CATEGORY_SAVINGS_ACCOUNT:        true,
 	ACCOUNT_CATEGORY_CERTIFICATE_OF_DEPOSIT: true,
+	ACCOUNT_CATEGORY_E_WALLET:               true,
+	ACCOUNT_CATEGORY_BNPL:                   false,
 }
 
 var liabilityAccountCategory = map[AccountCategory]bool{
@@ -48,6 +55,8 @@ var liabilityAccountCategory = map[AccountCategory]bool{
 	ACCOUNT_CATEGORY_INVESTMENT:             false,
 	ACCOUNT_CATEGORY_SAVINGS_ACCOUNT:        false,
 	ACCOUNT_CATEGORY_CERTIFICATE_OF_DEPOSIT: false,
+	ACCOUNT_CATEGORY_E_WALLET:               false,
+	ACCOUNT_CATEGORY_BNPL:                   true,
 }
 
 // IsAsset returns whether the account category is an asset category

@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"time"
+
 	"github.com/urfave/cli/v3"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
@@ -131,6 +133,21 @@ func updateAllDatabaseTablesStructure(c *core.CliContext) error {
 		return err
 	}
 
+	// schedules saved before "posted until" existed are handled up to now, so the scheduled job does not add their past dates again (fork addition)
+	now := time.Now().Unix()
+
+	for i := 0; i < datastore.Container.UserDataStore.Count(); i++ {
+		updatedRows, err := datastore.Container.UserDataStore.Get(i).NewSession(c).Cols("scheduled_posted_until_time").Where("template_type=? AND scheduled_posted_until_time IS NULL", models.TRANSACTION_TEMPLATE_TYPE_SCHEDULE).Update(&models.TransactionTemplate{ScheduledPostedUntilTime: &now})
+
+		if err != nil {
+			return err
+		}
+
+		if updatedRows > 0 {
+			log.BootInfof(c, "[database.updateAllDatabaseTablesStructure] %d scheduled transactions will add transactions from now on", updatedRows)
+		}
+	}
+
 	log.BootInfof(c, "[database.updateAllDatabaseTablesStructure] transaction template table maintained successfully")
 
 	err = datastore.Container.UserDataStore.SyncStructs(new(models.TransactionPictureInfo))
@@ -205,6 +222,23 @@ func updateAllDatabaseTablesStructure(c *core.CliContext) error {
 	}
 
 	log.BootInfof(c, "[database.updateAllDatabaseTablesStructure] transaction instalment index table maintained successfully")
+
+	// Push notifications (fork addition)
+	err = datastore.Container.UserStore.SyncStructs(new(models.WebPushServerKey))
+
+	if err != nil {
+		return err
+	}
+
+	log.BootInfof(c, "[database.updateAllDatabaseTablesStructure] web push server key table maintained successfully")
+
+	err = datastore.Container.UserDataStore.SyncStructs(new(models.UserPushSubscription))
+
+	if err != nil {
+		return err
+	}
+
+	log.BootInfof(c, "[database.updateAllDatabaseTablesStructure] user push subscription table maintained successfully")
 
 	return nil
 }

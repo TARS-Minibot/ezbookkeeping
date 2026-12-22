@@ -9,6 +9,8 @@ import {
     type TransactionTemplateInfoResponse,
     type TransactionTemplateNewDisplayOrderRequest,
     type ScheduledTransactionOccurrenceResponse,
+    type ScheduledTransactionPreviewRequest,
+    type ScheduledTransactionPreviewResponse,
     TransactionTemplate
 } from '@/models/transaction_template.ts';
 
@@ -205,6 +207,29 @@ export const useTransactionTemplatesStore = defineStore('transactionTemplates', 
                 return Promise.reject({ error: error.response.data });
             } else if (!error.processed) {
                 return Promise.reject({ message: 'Unable to retrieve scheduled transaction calendar' });
+            }
+
+            return Promise.reject(error);
+        });
+    }
+
+    // fork addition: past dates that have not been added yet, and the end date of a schedule that ends after a number of times
+    function previewScheduledTransaction(req: ScheduledTransactionPreviewRequest): Promise<ScheduledTransactionPreviewResponse> {
+        return services.previewScheduledTransaction(req).then(response => {
+            const data = response.data;
+
+            if (!data || !data.success || !data.result) {
+                return Promise.reject({ message: 'Unable to check the dates of this schedule' });
+            }
+
+            return data.result;
+        }).catch(error => {
+            logger.error('failed to preview scheduled transaction', error);
+
+            if (error.response && error.response.data && error.response.data.errorMessage) {
+                return Promise.reject({ error: error.response.data });
+            } else if (!error.processed) {
+                return Promise.reject({ message: 'Unable to check the dates of this schedule' });
             }
 
             return Promise.reject(error);
@@ -478,6 +503,7 @@ export const useTransactionTemplatesStore = defineStore('transactionTemplates', 
         loadAllNormalTemplates,
         loadAllScheduledTransactions,
         loadScheduledTransactionsInMonth,
+        previewScheduledTransaction,
         getTemplate,
         saveTemplateContent,
         changeNormalTemplateDisplayOrder,

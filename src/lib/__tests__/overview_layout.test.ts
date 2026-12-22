@@ -250,7 +250,7 @@ describe('mobile overview layout', () => {
         const layout = parseMobileOverviewLayout(json);
 
         expect(serializeMobileOverviewLayout(layout)).toBe(serializeMobileOverviewLayout(DEFAULT_MOBILE_OVERVIEW_LAYOUT));
-        // Genkin (fork change): the default phone layout now shows the spending card, balance tiles, instalments and recent transactions
+        // Genkin (fork change): the default phone layout now shows the spending card, balance tiles, due soon and recent transactions
         expect(getOverviewDataRequirements(layout, MOBILE_OVERVIEW_WIDGET_DEFINITIONS)).toEqual({
             [OverviewWidgetDataRequirement.Accounts]: true,
             [OverviewWidgetDataRequirement.RecentTransactions]: true,

@@ -292,6 +292,30 @@
                 </date-selection-sheet>
             </f7-list-item>
 
+            <!-- fork addition: the schedule's dates that are already in the past, and how many of them will be added -->
+            <f7-list-item
+                class="list-item-with-header-and-title"
+                link="#"
+                :header="tt('Past Dates')"
+                :title="displayPastDatesSummary"
+                @click="openScheduledPastDatesFromRow"
+                v-if="pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type && mode !== TransactionEditPageMode.View && pastDates.items.length > 0"
+            >
+            </f7-list-item>
+
+            <!-- fork change: Ends never / on a date / after a number of times -->
+            <f7-list-item
+                class="list-item-with-header-and-title"
+                link="#" no-chevron
+                :class="{ 'readonly': mode === TransactionEditPageMode.View }"
+                :header="tt('Ends')"
+                :title="displayEndingMode"
+                :footer="displayProgress"
+                @click="showScheduleEndingModeSheet = true"
+                v-if="pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type"
+            >
+            </f7-list-item>
+
             <f7-list-item
                 class="transaction-edit-datetime list-item-with-header-and-title"
                 link="#" no-chevron
@@ -299,11 +323,28 @@
                 :header="tt('End Date')"
                 :title="transactionDisplayScheduledEndDate"
                 @click="showScheduledEndDateSheet = true"
-                v-if="pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type"
+                v-if="pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type && endingMode === ScheduleEndingMode.OnDate"
             >
                 <date-selection-sheet v-model:show="showScheduledEndDateSheet"
                                       v-model="transaction.scheduledEndDate">
                 </date-selection-sheet>
+            </f7-list-item>
+
+            <f7-list-item
+                class="list-item-with-header-and-title"
+                :class="{ 'readonly': mode === TransactionEditPageMode.View }"
+                :header="tt('Number of Times')"
+                :footer="displayCountEndDate"
+                v-if="pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type && endingMode === ScheduleEndingMode.AfterTimes"
+            >
+                <template #title>
+                    <f7-stepper small fill manual-input-mode
+                                :min="1" :max="SCHEDULE_MAX_TOTAL_COUNT" :step="1"
+                                :disabled="mode === TransactionEditPageMode.View"
+                                :value="transaction.scheduledTotalCount"
+                                @stepper:change="setTotalCount">
+                    </f7-stepper>
+                </template>
             </f7-list-item>
 
             <f7-list-item
@@ -524,6 +565,27 @@
             ></number-pad-sheet>
         </f7-list>
 
+        <!-- fork addition: how a schedule ends, and the past dates to add when it is saved -->
+        <f7-actions close-by-outside-click close-on-escape :opened="showScheduleEndingModeSheet" @actions:closed="showScheduleEndingModeSheet = false">
+            <f7-actions-group>
+                <f7-actions-label>{{ tt('Ends') }}</f7-actions-label>
+                <f7-actions-button :key="item.value" v-for="item in allEndingModes"
+                                   :bold="item.value === endingMode"
+                                   @click="setEndingMode(item.value)">{{ item.displayName }}</f7-actions-button>
+            </f7-actions-group>
+            <f7-actions-group>
+                <f7-actions-button bold close>{{ tt('Cancel') }}</f7-actions-button>
+            </f7-actions-group>
+        </f7-actions>
+
+        <scheduled-past-dates-sheet v-model:show="showScheduledPastDatesSheet"
+                                    :items="scheduledPastDates.items"
+                                    :too-many="scheduledPastDates.tooMany"
+                                    :initial-ticked="scheduledPastDatesInitialTicked"
+                                    :from-row="scheduledPastDatesFromRow"
+                                    @confirm="onScheduledPastDatesConfirmed">
+        </scheduled-past-dates-sheet>
+
         <f7-actions close-by-outside-click close-on-escape :opened="showGeoLocationActionSheet" @actions:closed="showGeoLocationActionSheet = false">
             <f7-actions-group>
                 <f7-actions-button v-if="mode !== TransactionEditPageMode.View" @click="updateGeoLocation(true)">{{ tt('Update Geographic Location') }}</f7-actions-button>
@@ -555,6 +617,10 @@
             </f7-actions-group>
             <f7-actions-group v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction && (mode === TransactionEditPageMode.Add || mode === TransactionEditPageMode.Edit) && isTransactionPicturesEnabled() && !showTransactionPictures">
                 <f7-actions-button @click="showTransactionPictures = true">{{ tt('Add Picture') }}</f7-actions-button>
+            </f7-actions-group>
+            <f7-actions-group v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode === TransactionEditPageMode.View && transaction.type !== TransactionType.ModifyBalance">
+                <f7-actions-button @click="editTransaction">{{ tt('Edit') }}</f7-actions-button>
+                <f7-actions-button color="red" @click="deleteTransaction">{{ tt('Delete') }}</f7-actions-button>
             </f7-actions-group>
             <f7-actions-group v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode === TransactionEditPageMode.View && transaction.type !== TransactionType.ModifyBalance">
                 <f7-actions-button @click="duplicate(false, false)">{{ tt('Duplicate') }}</f7-actions-button>
@@ -610,6 +676,13 @@ import type { PhotoBrowser, Router } from 'framework7/types';
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents, isiOS, showLoading, hideLoading, closeAllDialog } from '@/lib/ui/mobile.ts';
 import { useTransactionInstalmentBase } from '@/views/base/transactions/TransactionInstalmentBase.ts';
+import {
+    type ScheduledPastDatesToConfirm,
+    ScheduleEndingMode,
+    SCHEDULE_MAX_TOTAL_COUNT,
+    useScheduledTransactionEndingBase
+} from '@/views/base/transactions/ScheduledTransactionEndingBase.ts';
+import ScheduledPastDatesSheet from '@/components/mobile/ScheduledPastDatesSheet.vue';
 import {
     TransactionEditPageMode,
     TransactionEditPageType,
@@ -766,6 +839,32 @@ const {
     formatInstalmentAmount,
     loadInstalmentPlan
 } = useTransactionInstalmentBase();
+
+// fork addition: how a schedule ends, and its past dates
+const {
+    endingMode,
+    displayEndingMode,
+    allEndingModes,
+    displayCountEndDate,
+    displayProgress,
+    pastDates,
+    pastDatesTicked,
+    displayPastDatesSummary,
+    initEndingMode,
+    setEndingMode,
+    setTotalCount,
+    choosePastTimes,
+    getPastDatesSaveDecision,
+    setPastTimesToAdd,
+    afterScheduleSaved,
+    getSavedMessage
+} = useScheduledTransactionEndingBase(transaction, () => (pageTypeAndMode?.mode === TransactionEditPageMode.Edit && query['id']) ? query['id'] : '');
+
+const showScheduleEndingModeSheet = ref<boolean>(false);
+const showScheduledPastDatesSheet = ref<boolean>(false);
+const scheduledPastDates = ref<ScheduledPastDatesToConfirm>({ items: [], tooMany: false });
+const scheduledPastDatesInitialTicked = ref<number[]>([]);
+const scheduledPastDatesFromRow = ref<boolean>(false);
 
 const isSupportClipboard = !!navigator.clipboard;
 
@@ -1171,6 +1270,8 @@ function init(): void {
             (transaction.value as TransactionTemplate).fillFrom(template);
         }
 
+        initEndingMode();
+
         if (props.autoUploadPicture) {
             showTransactionPictures.value = true;
             uploadPicture(props.autoUploadPicture);
@@ -1292,25 +1393,31 @@ function save(afterAction: AfterSaveAction): void {
             doSubmit();
         }
     } else if (pageTypeAndMode?.type === TransactionEditPageType.Template && (mode.value === TransactionEditPageMode.Add || mode.value === TransactionEditPageMode.Edit)) {
+        const template = transaction.value as TransactionTemplate;
+
+        if (template.templateType !== TemplateType.Schedule.type) {
+            saveTemplate();
+            return;
+        }
+
+        // fork addition: a schedule with past dates that have not been added asks which of them to add first
         submitting.value = true;
         showLoading(() => submitting.value);
 
-        transactionTemplatesStore.saveTemplateContent({
-            template: transaction.value as TransactionTemplate,
-            isEdit: mode.value === TransactionEditPageMode.Edit,
-            clientSessionId: clientSessionId.value
-        }).then(() => {
+        getPastDatesSaveDecision(mode.value === TransactionEditPageMode.Edit).then(decision => {
             submitting.value = false;
-            submitted.value = true;
             hideLoading();
 
-            if (mode.value === TransactionEditPageMode.Add) {
-                showToast('You have added a new template');
-            } else if (mode.value === TransactionEditPageMode.Edit) {
-                showToast('You have saved this template');
+            if (!decision.needConfirm) {
+                setPastTimesToAdd(decision.tickedTimes);
+                saveTemplate();
+                return;
             }
 
-            router.back();
+            scheduledPastDates.value = decision.pastDates;
+            scheduledPastDatesInitialTicked.value = decision.tickedTimes;
+            scheduledPastDatesFromRow.value = false;
+            showScheduledPastDatesSheet.value = true;
         }).catch(error => {
             submitting.value = false;
             hideLoading();
@@ -1320,6 +1427,58 @@ function save(afterAction: AfterSaveAction): void {
             }
         });
     }
+}
+
+// the "Past Dates" row opens the tick list without saving
+function openScheduledPastDatesFromRow(): void {
+    if (mode.value === TransactionEditPageMode.View || pastDates.value.items.length < 1) {
+        return;
+    }
+
+    scheduledPastDates.value = pastDates.value;
+    scheduledPastDatesInitialTicked.value = [...pastDatesTicked.value];
+    scheduledPastDatesFromRow.value = true;
+    showScheduledPastDatesSheet.value = true;
+}
+
+function onScheduledPastDatesConfirmed(tickedTimes: number[]): void {
+    if (scheduledPastDatesFromRow.value) {
+        choosePastTimes(tickedTimes);
+        return;
+    }
+
+    setPastTimesToAdd(tickedTimes);
+    saveTemplate();
+}
+
+function saveTemplate(): void {
+    const router = props.f7router;
+    const isEdit = mode.value === TransactionEditPageMode.Edit;
+
+    submitting.value = true;
+    showLoading(() => submitting.value);
+
+    transactionTemplatesStore.saveTemplateContent({
+        template: transaction.value as TransactionTemplate,
+        isEdit: isEdit,
+        clientSessionId: clientSessionId.value
+    }).then(() => {
+        submitting.value = false;
+        submitted.value = true;
+        hideLoading();
+
+        const addedCount = afterScheduleSaved();
+        showToast(getSavedMessage(isEdit, addedCount));
+
+        router.back();
+    }).catch(error => {
+        submitting.value = false;
+        hideLoading();
+
+        if (!error.processed) {
+            showToast(error.message || error);
+        }
+    });
 }
 
 function quickSave(): void {
@@ -1648,6 +1807,40 @@ function deleteInstalmentPlan(): void {
 
 function duplicate(withTime?: boolean, withGeoLocation?: boolean): void {
     props.f7router.navigate(`/transaction/add?id=${transaction.value.id}&type=${transaction.value.type}&withTime=${withTime ?? false}&withGeoLocation=${withGeoLocation ?? false}`);
+}
+
+// Edit and delete from the transaction detail card (fork addition): the same actions as swiping the transaction in the list
+function editTransaction(): void {
+    // replace the detail card, so saving the edit goes back to the list instead of to an out-of-date detail card
+    props.f7router.navigate(`/transaction/edit?id=${transaction.value.id}&type=${transaction.value.type}`, {
+        reloadCurrent: true
+    });
+}
+
+function deleteTransaction(): void {
+    if (!(transaction.value instanceof Transaction)) {
+        return;
+    }
+
+    const currentTransaction = transaction.value;
+
+    showConfirm('Are you sure you want to delete this transaction?', () => {
+        showLoading();
+
+        transactionsStore.deleteTransaction({
+            transaction: currentTransaction,
+            defaultCurrency: defaultCurrency.value
+        }).then(() => {
+            hideLoading();
+            props.f7router.back();
+        }).catch(error => {
+            hideLoading();
+
+            if (!error.processed) {
+                showToast(error.message || error);
+            }
+        });
+    });
 }
 
 function onUploadPicture(event: Event): void {

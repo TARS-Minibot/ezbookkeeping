@@ -147,7 +147,9 @@ import type {
     TransactionTemplateMoveRequest,
     TransactionTemplateDeleteRequest,
     TransactionTemplateInfoResponse,
-    ScheduledTransactionOccurrenceResponse
+    ScheduledTransactionOccurrenceResponse,
+    ScheduledTransactionPreviewRequest,
+    ScheduledTransactionPreviewResponse
 } from '@/models/transaction_template.ts';
 import type {
     InsightsExplorerCreateRequest,
@@ -919,6 +921,24 @@ export default {
     },
     getScheduledTransactionsInMonth: ({ year, month }: { year: number, month: number }): ApiResponsePromise<ScheduledTransactionOccurrenceResponse[]> => {
         return axios.get<ApiResponse<ScheduledTransactionOccurrenceResponse[]>>(`v1/transaction/templates/schedules/by_month.json?year=${year}&month=${month}`);
+    },
+    previewScheduledTransaction: (req: ScheduledTransactionPreviewRequest): ApiResponsePromise<ScheduledTransactionPreviewResponse> => { // fork addition
+        return axios.post<ApiResponse<ScheduledTransactionPreviewResponse>>('v1/transaction/templates/schedules/preview.json', req);
+    },
+    getPushNotificationPublicKey: (): ApiResponsePromise<{ publicKey: string }> => { // fork addition
+        return axios.get<ApiResponse<{ publicKey: string }>>('v1/notifications/push/public_key.json');
+    },
+    getPushNotificationStatus: ({ endpoint }: { endpoint: string }): ApiResponsePromise<{ subscribed: boolean }> => { // fork addition
+        return axios.get<ApiResponse<{ subscribed: boolean }>>('v1/notifications/push/status.json?endpoint=' + encodeURIComponent(endpoint));
+    },
+    subscribePushNotification: (req: { endpoint: string, p256dh: string, auth: string, deviceName: string, timeZone: string }): ApiResponsePromise<boolean> => { // fork addition
+        return axios.post<ApiResponse<boolean>>('v1/notifications/push/subscribe.json', req);
+    },
+    unsubscribePushNotification: ({ endpoint }: { endpoint: string }): ApiResponsePromise<boolean> => { // fork addition
+        return axios.post<ApiResponse<boolean>>('v1/notifications/push/unsubscribe.json', { endpoint });
+    },
+    sendTestPushNotification: ({ endpoint }: { endpoint: string }): ApiResponsePromise<boolean> => { // fork addition
+        return axios.post<ApiResponse<boolean>>('v1/notifications/push/test.json', { endpoint });
     },
     getTransactionTemplate: ({ id }: { id: string }): ApiResponsePromise<TransactionTemplateInfoResponse> => {
         return axios.get<ApiResponse<TransactionTemplateInfoResponse>>('v1/transaction/templates/get.json?id=' + id);
