@@ -151,3 +151,27 @@ export async function selectRowsAndMarkPossibleDuplicates(transactions: ImportTr
 
     return duplicateCount;
 }
+
+/**
+ * Receipts only: a scanned page is attached to the transaction found on it when it is the only one on the page
+ * and no statement account was chosen. A page with several transactions, or of a chosen account, is a statement.
+ */
+export function shouldAttachScannedPage(transactionCountOnPage: number, statementAccount: Account | undefined): boolean {
+    return transactionCountOnPage === 1 && !statementAccount;
+}
+
+/**
+ * Checks one row again after its amount, date or account changed. If the check cannot be done, the row is not flagged.
+ */
+export async function checkPossibleDuplicate(transaction: ImportTransaction): Promise<boolean> {
+    try {
+        const response = await services.checkDuplicateTransactions({
+            items: [getDuplicateCheckItem(transaction)]
+        });
+
+        return !!(response.data && response.data.success && response.data.result && response.data.result[0]);
+    } catch (error) {
+        logger.warn('failed to check duplicate transaction', error);
+        return false;
+    }
+}

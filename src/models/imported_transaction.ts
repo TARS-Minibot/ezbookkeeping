@@ -29,6 +29,7 @@ export class ImportTransaction implements ImportTransactionResponse {
     public selected: boolean;
     public valid: boolean;
     public possibleDuplicate: boolean; // fork addition: an existing transaction looks the same
+    public pictureIds: string[]; // fork addition: the scanned receipt page attached to this transaction
 
     private constructor(response: ImportTransactionResponse, index: number) {
         this.type = response.type;
@@ -56,6 +57,7 @@ export class ImportTransaction implements ImportTransactionResponse {
         this.selected = false;
         this.valid = this.isTransactionValid();
         this.possibleDuplicate = false;
+        this.pictureIds = [];
     }
 
     public toCreateRequest(): TransactionCreateRequest {
@@ -70,7 +72,7 @@ export class ImportTransaction implements ImportTransactionResponse {
             destinationAmount: this.type === TransactionType.Transfer ? this.destinationAmount : 0,
             hideAmount: false,
             tagIds: this.tagIds,
-            pictureIds: [],
+            pictureIds: this.pictureIds,
             comment: this.comment,
             geoLocation: this.geoLocation,
             clientSessionId: ''
